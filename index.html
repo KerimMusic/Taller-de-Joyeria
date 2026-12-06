@@ -726,6 +726,9 @@ const CLAVE_UID = 'kerim_uid_v1';
 const CLAVE_TEMA = 'kerim_theme_v1';
 const CLAVE_VIP = 'kerim_vip_v1';
 
+const DIAS_ACCESO_VIP = 30;
+const MS_DIA = 24 * 60 * 60 * 1000;
+
 const ETIQUETAS = [
   { id: 'anillo',    nombre: 'Anillo',    icon: '💍' },
   { id: 'collar',    nombre: 'Collar',    icon: '📿' },
@@ -872,9 +875,25 @@ function guardarLocal() {
   } catch (e) {}
 }
 
+function limpiarAccesosExpirados() {
+  const ahora = Date.now();
+  let cambio = false;
+  Object.keys(accesosVip).forEach(k => {
+    const a = accesosVip[k];
+    if (a && typeof a === 'object' && a.expira && ahora > a.expira) {
+      delete accesosVip[k];
+      cambio = true;
+    }
+  });
+  return cambio;
+}
+
 async function sincronizar() {
   try {
     if (posts.length > MAX_REGISTROS) { setSyncEstado('offline', 'Límite alcanzado'); return false; }
+
+    limpiarAccesosExpirados();
+
     const likesGlobal = {};
     posts.forEach(p => { likesGlobal[p.id] = []; });
     [...likedPosts].forEach(pid => { if (likesGlobal[pid]) likesGlobal[pid].push(UID); });
@@ -928,10 +947,26 @@ function claveAcceso(fotoId, propietarioId, solicitanteId) {
 function claveConv(fotoId, solicitanteId) {
   return `${fotoId}_${solicitanteId}`;
 }
+
+function accesoValido(fotoId, propietarioId, solicitanteId) {
+  const clave = claveAcceso(fotoId, propietarioId, solicitanteId);
+  const acceso = accesosVip[clave];
+  if (!acceso) return { valido: false, diasRestantes: 0 };
+  if (acceso === true) return { valido: true, diasRestantes: DIAS_ACCESO_VIP };
+  if (typeof acceso !== 'object' || !acceso.expira) return { valido: false, diasRestantes: 0 };
+  if (Date.now() > acceso.expira) {
+    delete accesosVip[clave];
+    guardarLocal();
+    return { valido: false, diasRestantes: 0 };
+  }
+  const diasRestantes = Math.max(1, Math.ceil((acceso.expira - Date.now()) / MS_DIA));
+  return { valido: true, diasRestantes };
+}
+
 function puedeVerVip(p) {
   if (!p.vip) return true;
   if (p.autorId === UID) return true;
-  return accesosVip[claveAcceso(p.id, p.autorId, UID)] === true;
+  return accesoValido(p.id, p.autorId, UID).valido;
 }
 function solicitudPendiente(fotoId) {
   return solicitudesVip.find(s =>
@@ -988,7 +1023,14 @@ function crearSolicitudVip(fotoId) {
 function darAccesoVip(fotoId, solicitanteId) {
   const post = posts.find(p => p.id === fotoId);
   if (!post || post.autorId !== UID) { toast('No autorizado', 'error'); return; }
-  accesosVip[claveAcceso(fotoId, UID, solicitanteId)] = true;
+  const ahora = Date.now();
+  accesosVip[claveAcceso(fotoId, UID, solicitanteId)] = {
+    otorgado: ahora,
+    expira: ahora + (DIAS_ACCESO_VIP * MS_DIA),
+    solicitanteId: solicitanteId,
+    fotoId: fotoId,
+    propietarioId: UID
+  };
   const sol = solicitudesVip.find(s => s.fotoId === fotoId && s.solicitanteId === solicitanteId);
   if (sol) sol.estado = 'aceptada';
   if (!notificaciones[solicitanteId]) notificaciones[solicitanteId] = [];
@@ -998,7 +1040,7 @@ function darAccesoVip(fotoId, solicitanteId) {
     fotoId, deUid: UID, fecha: Date.now(), leida: false
   });
   guardarLocal(); guardar(); renderAll();
-  toast('✅ Acceso VIP otorgado', 'success');
+  toast(`✅ Acceso VIP otorgado por ${DIAS_ACCESO_VIP} días`, 'success');
 }
 
 function revocarAccesoVip(fotoId, solicitanteId) {
@@ -1084,7 +1126,10 @@ function openChatVip(fotoId, solicitanteId) {
   const msgs = conversacionesVip[convKey] || [];
   const otro = getUsuario(otroUid);
   const sol = solicitudesVip.find(s => s.fotoId === fotoId && s.solicitanteId === solicitanteId);
-  const tieneAcceso = accesosVip[claveAcceso(fotoId, post.autorId, solicitanteId)] === true;
+
+  const infoAcceso = accesoValido(fotoId, post.autorId, solicitanteId);
+  const tieneAcceso = infoAcceso.valido;
+  const diasRestantes = infoAcceso.diasRestantes;
 
   const imgPreview = tieneAcceso
     ? `<img src="${post.foto}" alt="" style="filter:none;">`
@@ -1104,12 +1149,14 @@ function openChatVip(fotoId, solicitanteId) {
       <div class="vip-auth-actions">
         ${tieneAcceso
           ? `<button class="btn-vip-revoke" data-revoke="${escapeHtml(fotoId)}_${escapeHtml(solicitanteId)}">🚫 Revocar acceso</button>`
-          : `<button class="btn-vip-grant" data-grant="${escapeHtml(fotoId)}_${escapeHtml(solicitanteId)}">✅ DAR ACCESO VIP</button>`}
+          : `<button class="btn-vip-grant" data-grant="${escapeHtml(fotoId)}_${escapeHtml(solicitanteId)}">✅ DAR ACCESO VIP (${DIAS_ACCESO_VIP} días)</button>`}
       </div>`;
   } else if (tieneAcceso) {
-    accionesPropietario = `<div style="text-align:center;padding:10px;background:#ecfdf5;border-radius:10px;color:#047857;font-weight:700;font-size:0.82rem;">✅ Tienes acceso VIP a esta foto</div>`;
+    accionesPropietario = `<div style="text-align:center;padding:10px;background:#ecfdf5;border-radius:10px;color:#047857;font-weight:700;font-size:0.82rem;">✅ Acceso VIP activo — te quedan ${diasRestantes} días</div>`;
   } else if (sol && sol.estado === 'pendiente') {
     accionesPropietario = `<div style="text-align:center;padding:10px;background:#fff8e1;border-radius:10px;color:#b8860b;font-weight:700;font-size:0.78rem;">⏳ Esperando que el propietario confirme el pago</div>`;
+  } else if (sol && sol.estado === 'aceptada') {
+    accionesPropietario = `<div style="text-align:center;padding:10px;background:#fef2f2;border-radius:10px;color:#b91c1c;font-weight:700;font-size:0.78rem;">⌛ Tu acceso VIP de ${DIAS_ACCESO_VIP} días ha expirado</div>`;
   }
 
   const cont = document.getElementById('chatVipContenido');
@@ -1120,7 +1167,7 @@ function openChatVip(fotoId, solicitanteId) {
       <div class="cc-info">
         <b>@${escapeHtml(otro.handle)}</b>
         ${esPropietario ? 'Solicitante' : 'Propietario'} · Foto VIP
-        ${tieneAcceso ? ' · <span style="color:#047857;">✅ Acceso concedido</span>' : ''}
+        ${tieneAcceso ? ` · <span style="color:#047857;">✅ Acceso (${diasRestantes}d)</span>` : ''}
       </div>
     </div>
     <div class="vip-chat-log" id="vipChatLog">${msgsHTML}</div>
@@ -1377,6 +1424,7 @@ function renderProfile() {
 }
 
 function renderAll() {
+  limpiarAccesosExpirados();
   renderStories();
   renderFeed();
   renderProfile();
@@ -1567,8 +1615,8 @@ function openDetalle(id) {
     const p = posts.find(x => x.id === id);
     if (!p) return;
 
-    // Si es VIP y no puede ver, mostrar bloqueado
-    const imgDetalle = (p.vip && !puedeVerVip(p))
+    const infoAcceso = p.vip ? accesoValido(p.id, p.autorId, UID) : { valido: true, diasRestantes: 0 };
+    const imgDetalle = (p.vip && !infoAcceso.valido)
       ? `<div class="vip-locked" style="border-radius:12px;margin-bottom:16px;">
            <div class="vip-blur" style="background-image:url('${p.foto}');"></div>
            <span class="vip-icon">🔒</span>
@@ -1591,6 +1639,22 @@ function openDetalle(id) {
         <div class="comment-body"><span class="comment-author">@${escapeHtml(cu.handle)}</span> <span class="comment-text">${escapeHtml(c.texto)}</span></div>
       </div>`;
     }).join('');
+
+    let etiquetaAcceso = '';
+    if (p.vip && p.autorId !== UID && infoAcceso.valido) {
+      etiquetaAcceso = `<span class="detail-tag" style="background:#ecfdf5;border-color:#10b981;color:#047857;font-weight:800;">✅ Acceso (${infoAcceso.diasRestantes}d restantes)</span>`;
+    }
+
+    let botonGestionar = '';
+    if (p.autorId === UID && p.vip) {
+      const activos = Object.keys(accesosVip).filter(k => {
+        const a = accesosVip[k];
+        return a && typeof a === 'object' && a.fotoId === p.id && a.expira > Date.now();
+      }).length;
+      botonGestionar = `<button class="btn-vip-solicitar" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#b8860b,#ffd700);" 
+                data-gestionar-vip="${escapeHtml(p.id)}">💎 Gestionar accesos VIP (${activos} activos)</button>`;
+    }
+
     cont.innerHTML = `
       ${imgDetalle}
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
@@ -1604,18 +1668,16 @@ function openDetalle(id) {
         <span class="detail-tag">❤️ ${countLikes(p.id)}</span>
         <span class="detail-tag">💬 ${cmts.length}</span>
         ${p.vip ? '<span class="detail-tag" style="background:#fff8e1;border-color:#ffd700;color:#b8860b;font-weight:800;">💎 VIP</span>' : ''}
+        ${etiquetaAcceso}
       </div>
       <div class="comments-box" style="padding:0;margin-bottom:10px;">${commentsHTML || '<div style="font-size:0.8rem;color:var(--text-3);">Sin comentarios aún.</div>'}</div>
       <div class="comment-form" data-pid="${escapeHtml(p.id)}">
         <input class="comment-input" type="text" placeholder="Escribe un comentario…" maxlength="200">
         <button class="comment-send" data-send-comment-detail="${escapeHtml(p.id)}">Enviar</button>
       </div>
-      ${p.autorId === UID && p.vip ? `
-        <button class="btn-vip-solicitar" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#b8860b,#ffd700);" 
-                data-gestionar-vip="${escapeHtml(p.id)}">💎 Gestionar accesos VIP</button>` : ''}
+      ${botonGestionar}
       ${p.autorId === UID ? `<button class="btn-delete-detail" data-delete-id="${escapeHtml(p.id)}">🗑 Eliminar publicación</button>` : ''}`;
 
-    // Handlers
     cont.querySelector('[data-solicitar-vip]')?.addEventListener('click', (e) => {
       crearSolicitudVip(e.target.dataset.solicitarVip);
       closeModal('modalDetalle');
@@ -1653,9 +1715,13 @@ async function eliminarPost(id) {
     if (!ok) return;
     posts = posts.filter(x => x.id !== id);
     delete comentarios[id];
-    // limpiar solicitudes/conversaciones de esa foto
     solicitudesVip = solicitudesVip.filter(s => s.fotoId !== id);
     Object.keys(conversacionesVip).forEach(k => { if (k.startsWith(id + '_')) delete conversacionesVip[k]; });
+    Object.keys(accesosVip).forEach(k => {
+      const a = accesosVip[k];
+      if (a && typeof a === 'object' && a.fotoId === id) delete accesosVip[k];
+      else if (typeof k === 'string' && k.startsWith(id + '_')) delete accesosVip[k];
+    });
     renderAll(); guardarLocal();
     const syncOk = await guardar();
     toast(syncOk ? 'Publicación eliminada' : 'Eliminado localmente', syncOk ? 'success' : 'error');
@@ -1759,6 +1825,7 @@ function toast(msg, type = 'info') {
 function init() {
   aplicarTema(currentTheme);
   cargarLocal();
+  limpiarAccesosExpirados();
   renderAll();
   renderColorGrid();
   try {
@@ -1778,9 +1845,12 @@ function init() {
         if (data.accesosVip && typeof data.accesosVip === 'object') accesosVip = data.accesosVip;
         if (data.conversacionesVip && typeof data.conversacionesVip === 'object') conversacionesVip = data.conversacionesVip;
         if (data.notificaciones && typeof data.notificaciones === 'object') notificaciones = data.notificaciones;
+        limpiarAccesosExpirados();
         if (JSON.stringify(posts) !== JSON.stringify(limpios)) {
           posts = limpios;
           guardarLocal(); renderAll();
+        } else {
+          renderAll();
         }
         setSyncEstado('online', 'Sincronizado');
       } catch (e) { setSyncEstado('offline', 'Error de datos'); }
