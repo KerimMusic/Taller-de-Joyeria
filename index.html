@@ -806,13 +806,13 @@
     <div class="screen-body" id="seller-body"></div>
   </div>
 
-  <!-- ===== NUEVO: MIS CHATS (LISTA) ===== -->
+  <!-- ===== MIS CHATS (LISTA) ===== -->
   <div class="screen" id="screen-chats">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-chats')">←</button><h2>Mis chats</h2></div>
     <div class="screen-body" id="chats-body"></div>
   </div>
 
-  <!-- ===== NUEVO: CHAT CONVERSACIÓN (PANTALLA COMPLETA) ===== -->
+  <!-- ===== CHAT CONVERSACIÓN (PANTALLA COMPLETA) ===== -->
   <div class="screen" id="screen-chat" style="overflow:hidden;z-index:250">
     <div class="screen-header" style="background:var(--primary);color:white;border-bottom:none">
       <button class="back-btn" onclick="window.closeChat()" style="background:rgba(255,255,255,.2);color:white">←</button>
@@ -912,6 +912,32 @@
   </div>
 </div>
 
+<!-- ===== NUEVO: MODAL PALABRA CLAVE (VENDEDOR) ===== -->
+<div id="keyword-modal" class="modal-overlay" onclick="if(event.target===this)window.hideKeywordModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon">🔑</div>
+      <h2>Palabra clave de entrega</h2>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;line-height:1.5;margin-bottom:14px">
+        Escribe una palabra clave que el comprador deberá ingresar para confirmar que recibió el pedido. Puede ser cualquier palabra.
+      </p>
+      <div class="form-group">
+        <label>Palabra clave *</label>
+        <input id="keyword-input" placeholder="Ej. entregado" maxlength="30">
+      </div>
+      <div style="font-size:12px;color:var(--muted)">
+        Esta palabra se guardará en el historial del pedido.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="window.hideKeywordModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="window.confirmKeyword()">Guardar y avisar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <!-- FIREBASE SDK -->
@@ -980,10 +1006,13 @@ let productsLoaded = false;
 let messagesLoaded = false;
 let currentDeliveryMsgId = null;
 
-/* NUEVO: CHAT */
+/* CHAT */
 let unsubChats = null, unsubChatMessages = null;
 let chatsCache = [], chatMessagesCache = [];
 let currentChatId = null, currentChatInfo = null;
+
+/* PALABRA CLAVE */
+let pendingKeywordMsgId = null;
 
 let productRandomOrder = {};
 
@@ -1152,7 +1181,6 @@ function logout() {
     sellerStatusLoaded = false;
     salesCache = [];
     paymentsCache = [];
-    // Limpiar chat
     if (unsubChats) { unsubChats(); unsubChats = null; }
     if (unsubChatMessages) { unsubChatMessages(); unsubChatMessages = null; }
     chatsCache = [];
@@ -1483,7 +1511,6 @@ async function enterApp() {
     if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
   }, err => console.warn('Payments snapshot:', err));
 
-  // NUEVO: suscripción a chats del usuario
   if (unsubChats) unsubChats();
   try {
     const chatsQuery = fb.query(
@@ -1548,7 +1575,7 @@ function calculateShipping(sellerLat, sellerLng, buyerLat, buyerLng) {
   return { distance, cost: distance <= 750 ? 0 : 25, isFree: distance <= 750 };
 }
 
-/* ============ HELPERS DE PRODUCTO (fotos múltiples) ============ */
+/* ============ HELPERS DE PRODUCTO ============ */
 function getProductPhotos(p) {
   if (!p) return [];
   if (Array.isArray(p.photos) && p.photos.length > 0) return p.photos.filter(u => u);
@@ -1912,10 +1939,13 @@ async function notifySellers(order) {
     if (!itemsBySeller[it.sellerId]) itemsBySeller[it.sellerId] = [];
     itemsBySeller[it.sellerId].push(it);
   }
+
+  const sellerMessages = [];
+
   for (const [sellerId, sellerItems] of Object.entries(itemsBySeller)) {
     try {
       const msgRef = fb.collection(fb.db, 'users', sellerId, 'messages');
-      await fb.addDoc(msgRef, {
+      const docRef = await fb.addDoc(msgRef, {
         orderId: order.orderId,
         buyerId: currentUser.uid,
         buyerName: order.buyerName || '',
@@ -1940,7 +1970,19 @@ async function notifySellers(order) {
         type: 'new_order',
         createdAt: fb.serverTimestamp(),
       });
+      sellerMessages.push({
+        sellerId,
+        messageId: docRef.id,
+        items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+        total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
+      });
     } catch (e) { console.warn('No se pudo notificar al vendedor', sellerId, e); }
+  }
+
+  if (sellerMessages.length) {
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'orders', order.orderId), { sellerMessages });
+    } catch (e) { console.warn('No se pudo guardar sellerMessages:', e); }
   }
 }
 
@@ -1952,9 +1994,25 @@ function simulateOrderProgress(orderId, order) {
     { delay: 12000, status: 'assigned', note: 'Repartidor asignado' },
     { delay: 15000, status: 'way', note: '🛵 Pedido en camino' },
     { delay: 22000, status: 'near', note: '📍 Repartidor cerca' },
-    { delay: 28000, status: 'delivered', note: '✅ Pedido entregado' },
   ];
   steps.forEach(s => setTimeout(() => updateOrderStatus(orderId, s.status, s.note), s.delay));
+
+  // Último paso: si hay palabra clave, esperar confirmación del comprador
+  setTimeout(async () => {
+    try {
+      const snap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.deliveryKeyword && !data.buyerConfirmed) {
+          return; // esperar confirmación del comprador
+        }
+      }
+      updateOrderStatus(orderId, 'delivered', '✅ Pedido entregado');
+    } catch (e) {
+      updateOrderStatus(orderId, 'delivered', '✅ Pedido entregado');
+    }
+  }, 28000);
+
   let progress = 0;
   const interval = setInterval(async () => {
     progress += 0.06;
@@ -2045,6 +2103,25 @@ async function renderTracking(orderId) {
     remaining = Math.round(haversineMeters(order.courierPos.lat, order.courierPos.lng, addr.lat, addr.lng));
     eta = Math.max(1, Math.round(remaining / 250));
   }
+
+  const showKeywordConfirm = (
+    order.deliveryKeyword &&
+    order.status !== 'delivered' &&
+    order.buyerId === currentUser?.uid &&
+    !order.buyerConfirmed
+  );
+
+  const keywordBlock = showKeywordConfirm ? `
+    <div style="background:white;border-radius:12px;padding:14px;margin-top:16px;box-shadow:var(--shadow)">
+      <div style="font-size:15px;font-weight:700;margin-bottom:8px">🔑 Confirmar entrega</div>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">
+        Ingresa la palabra clave que te dio el vendedor para confirmar que recibiste el pedido.
+      </p>
+      <input id="buyer-keyword-input" placeholder="Palabra clave" style="margin-bottom:10px">
+      <button class="btn btn-primary" onclick="window.confirmDeliveryByBuyer('${orderId}')">Confirmar entrega</button>
+    </div>
+  ` : '';
+
   $('tracking-body').innerHTML = `
     <div id="tracking-map"></div>
     <div style="background:white;border-radius:12px;padding:14px;margin-bottom:16px;box-shadow:var(--shadow)">
@@ -2061,6 +2138,7 @@ async function renderTracking(orderId) {
         ${statusOrder.map((s, i) => `<li class="${i < currentIdx ? 'done' : i === currentIdx ? 'active' : ''}">${statusLabels[s]}</li>`).join('')}
       </ul>
     </div>
+    ${keywordBlock}
   `;
   initTrackingMap(order);
 }
@@ -2124,7 +2202,7 @@ function renderFavs() {
   </div>`;
 }
 
-/* ============ NUEVO: MÚLTIPLES FOTOS EN PUBLICAR ============ */
+/* ============ MÚLTIPLES FOTOS EN PUBLICAR ============ */
 let pubPhotosData = [];
 
 async function previewPhotos(input) {
@@ -2155,7 +2233,7 @@ function removePubPhoto(idx) {
   renderPubPhotosPreview();
 }
 
-/* ============ ACUERDOS Y CONDICIONES DE VENTA ============ */
+/* ============ ACUERDOS Y CONDICIONES ============ */
 function showTermsModal() {
   const cb = $('terms-checkbox');
   if (cb) cb.checked = false;
@@ -2250,16 +2328,16 @@ async function tryPublish() {
   openScreen('screen-publish');
 }
 
-/* ============ REGISTRAR VENTA (al entregar) ============ */
-async function recordSale(msg) {
-  if (!fb || !currentUser) return;
+/* ============ REGISTRAR VENTA (VENDEDOR) ============ */
+async function recordSaleForSeller(msg, sellerId) {
+  if (!fb || !sellerId) return;
   const gross = Number(msg.total || 0);
   if (gross <= 0) return;
   const commission = +(gross * COMMISSION_RATE).toFixed(2);
   const net = +(gross - commission).toFixed(2);
 
   try {
-    await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'sales'), {
+    await fb.addDoc(fb.collection(fb.db, 'users', sellerId, 'sales'), {
       orderId: msg.orderId || '',
       saleDate: fb.serverTimestamp(),
       items: msg.items || [],
@@ -2270,7 +2348,7 @@ async function recordSale(msg) {
       paid: false,
     });
 
-    const ref = fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main');
+    const ref = fb.doc(fb.db, 'users', sellerId, 'sellerStatus', 'main');
     const snap = await fb.getDoc(ref);
     const current = snap.exists() ? snap.data() : {};
 
@@ -2293,7 +2371,7 @@ async function recordSale(msg) {
     }
 
     await fb.setDoc(ref, updates, { merge: true });
-  } catch (e) { console.warn('recordSale error:', e); }
+  } catch (e) { console.warn('recordSaleForSeller error:', e); }
 }
 
 /* ============ PANEL DE VENTAS Y PAGOS ============ */
@@ -2390,9 +2468,10 @@ function renderSellerDashboard() {
           <div style="font-family:monospace;font-size:14px;letter-spacing:1px;font-weight:700;text-align:center;background:rgba(0,0,0,.15);padding:8px;border-radius:6px;margin:6px 0">${BANCOMER_ACCOUNT}</div>
           <div style="opacity:.85">Deposita o transfiere antes de la fecha límite para evitar el bloqueo.</div>
         </div>
-        <button class="btn" style="background:${blocked ? 'white' : 'rgba(255,255,255,.2)'};color:${blocked ? 'var(--primary)' : 'white'};margin-top:14px;padding:12px;font-size:14px" onclick="window.markAsPaid()">
-          ${blocked ? '✅ Ya pagué — desbloquear (demo)' : '💳 Marcar como pagado (demo)'}
+        <button class="btn" style="background:${blocked ? 'white' : 'rgba(255,255,255,.2)'};color:${blocked ? 'var(--primary)' : 'white'};margin-top:14px;padding:12px;font-size:14px" onclick="window.sendPaymentProof()">
+          📤 Enviar comprobante (Telegram)
         </button>
+        <div style="font-size:11px;opacity:.85;margin-top:8px;text-align:center">Soporte: <strong>t.me/Soporte95</strong></div>
       ` : `<div style="font-size:13px;opacity:.9;margin-top:10px">🎉 No tienes pagos pendientes</div>`}
     </div>
 
@@ -2414,36 +2493,13 @@ function renderSellerDashboard() {
   `;
 }
 
-async function markAsPaid() {
-  if (!confirm('¿Marcar todos tus adeudos como pagados? (Demo)')) return;
-  if (!fb || !currentUser) return;
-  try {
-    showLoader('Registrando pago...');
-    const amount = sellerStatus?.pendingBalance || 0;
-    await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'payments'), {
-      amount: amount,
-      date: fb.serverTimestamp(),
-      method: 'Transferencia Bancomer',
-      note: 'Pago de comisiones pendientes',
-    });
-    for (const s of salesCache) {
-      if (!s.paid) {
-        try { await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sales', s.id), { paid: true }); }
-        catch (e) { console.warn(e); }
-      }
-    }
-    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), {
-      pendingBalance: 0,
-      paymentDueDate: null,
-      lastPaymentAt: fb.serverTimestamp(),
-    }, { merge: true });
-    hideLoader();
-    showToast('✅ Pago registrado — cuenta desbloqueada');
-  } catch (e) {
-    hideLoader();
-    console.error(e);
-    showToast('❌ Error: ' + e.message);
-  }
+/* ============ NUEVO: ENVIAR COMPROBANTE POR TELEGRAM ============ */
+function sendPaymentProof() {
+  const pending = sellerStatus?.pendingBalance || 0;
+  const text = `Hola Soporte, envío comprobante de pago.\nAdeudo: ${money(pending)}\nCuenta Bancomer: ${BANCOMER_ACCOUNT}\nUsuario: ${userProfile.name || ''} (${userProfile.email || ''})`;
+  try { navigator.clipboard?.writeText(text); } catch (e) {}
+  window.open('https://t.me/Soporte95', '_blank');
+  showToast('📤 Abriendo Telegram... Comprobante listo para enviar');
 }
 
 /* ============ PUBLICAR ============ */
@@ -2645,7 +2701,9 @@ function sortDeliveriesFIFO(list) {
     (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0)
   );
 }
-function isDeliveryDone(msg) { return !!(msg.delivered || msg.onWaySentAt); }
+function isDeliveryDone(msg) {
+  return !!(msg.delivered || msg.deliveredAt);
+}
 function getActiveDelivery() {
   const sorted = sortDeliveriesFIFO(messagesCache);
   return sorted.find(m => !isDeliveryDone(m)) || null;
@@ -2820,19 +2878,37 @@ function renderDeliveryDetail(msgId) {
       ? `<span class="order-status status-way">🟢 ACTIVO</span>`
       : `<span class="order-status status-received">⏳ EN ESPERA</span>`;
 
-  const actionHtml = isActive
-    ? `<div class="screen-footer" style="position:static;margin:0 -16px -16px;border-top:1px solid var(--border);background:white;padding:16px">
-         <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
-           🛵 AVISAR QUE YA VA LLEGAR
-         </button>
-       </div>`
-    : isBlocked
-      ? `<div class="delivery-lock-note" style="margin-top:14px;padding:14px;font-size:13px">
-           🔒 Este pedido está en espera. Debes completar el pedido activo antes de poder avisar a este comprador.
-         </div>`
-      : `<div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
-           ✅ Este pedido ya fue avisado / entregado${doneStr ? ` el ${doneStr}` : ''}.
-         </div>`;
+  let actionHtml = '';
+  if (isActive) {
+    if (msg.deliveryKeyword) {
+      actionHtml = `
+        <div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
+          ⏳ Palabra clave enviada: <strong>${escapeHtml(msg.deliveryKeyword)}</strong><br>
+          Esperando confirmación del comprador.
+        </div>
+      `;
+    } else {
+      actionHtml = `
+        <div class="screen-footer" style="position:static;margin:0 -16px -16px;border-top:1px solid var(--border);background:white;padding:16px">
+          <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
+            🛵 AVISAR QUE YA VA LLEGAR
+          </button>
+        </div>
+      `;
+    }
+  } else if (isBlocked) {
+    actionHtml = `
+      <div class="delivery-lock-note" style="margin-top:14px;padding:14px;font-size:13px">
+        🔒 Este pedido está en espera. Debes completar el pedido activo antes de poder avisar a este comprador.
+      </div>
+    `;
+  } else {
+    actionHtml = `
+      <div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
+        ✅ Este pedido ya fue avisado / entregado${doneStr ? ` el ${doneStr}` : ''}.
+      </div>
+    `;
+  }
 
   container.innerHTML = `
     <div class="delivery-detail-img">${heroVisual}</div>
@@ -2860,6 +2936,7 @@ function renderDeliveryDetail(msgId) {
     </div>
     ${dateStr ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📅 Pedido recibido: ${dateStr}</div>` : ''}
     ${done && doneStr ? `<div style="font-size:12px;color:var(--success);font-weight:700;margin-bottom:6px">✅ Entregado: ${doneStr}</div>` : ''}
+    ${msg.deliveryKeyword ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">🔑 Palabra clave: <strong>${escapeHtml(msg.deliveryKeyword)}</strong></div>` : ''}
     ${actionHtml}
   `;
 }
@@ -2873,34 +2950,135 @@ async function markMessagesRead() {
   }
 }
 
+/* ============ NUEVO: PALABRA CLAVE ============ */
+function hideKeywordModal() {
+  $('keyword-modal').classList.remove('open');
+  pendingKeywordMsgId = null;
+}
+
 async function sendOrderOnWay(msgId) {
   if (!fb || !currentUser) return;
   const active = getActiveDelivery();
   if (!active) { showToast('No hay pedidos activos'); return; }
   if (active.id !== msgId) { showToast('🔒 Debes completar el pedido activo primero'); return; }
 
-  const phone = normalizeWhatsAppNumber(active.buyerPhone);
-  if (!phone) { showToast('El comprador no tiene teléfono registrado en su perfil'); return; }
+  if (active.deliveryKeyword) {
+    showToast('Ya se envió palabra clave: ' + active.deliveryKeyword);
+    return;
+  }
 
-  const items = active.items || [];
-  const productsList = items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
-  const text = `🛵 ¡Hola ${active.buyerName || ''}! Tu pedido está en camino.\n\n📦 Productos:\n${productsList}\n\n💰 Total: ${money(active.total)}\n📋 Pedido #${active.orderId}\n\nGracias por tu compra.`;
-  const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank');
+  pendingKeywordMsgId = msgId;
+  const input = $('keyword-input');
+  if (input) input.value = '';
+  $('keyword-modal').classList.add('open');
+}
+
+async function confirmKeyword() {
+  if (!fb || !currentUser) return;
+  const input = $('keyword-input');
+  const keyword = (input?.value || '').trim();
+  if (!keyword) { showToast('Ingresa una palabra clave'); return; }
+
+  const msgId = pendingKeywordMsgId;
+  if (!msgId) return;
+
+  const active = messagesCache.find(m => m.id === msgId);
+  if (!active) return;
 
   try {
     await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
-      read: true, delivered: true, deliveredAt: fb.serverTimestamp(), onWaySentAt: fb.serverTimestamp()
+      deliveryKeyword: keyword,
+      onWaySentAt: fb.serverTimestamp(),
+      read: true,
     });
-    try { await recordSale(active); } catch (e) { console.warn('recordSale:', e); }
-    showToast('✅ Pedido entregado — siguiente desbloqueado');
-  } catch(e) {
-    console.warn(e);
-    showToast('❌ Error al actualizar el pedido');
+
+    if (active.orderId) {
+      try {
+        await fb.updateDoc(fb.doc(fb.db, 'orders', active.orderId), { deliveryKeyword: keyword });
+      } catch (e) { console.warn('No se pudo guardar keyword en pedido:', e); }
+    }
+
+    const phone = normalizeWhatsAppNumber(active.buyerPhone);
+    if (phone) {
+      const items = active.items || [];
+      const productsList = items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
+      const text = `🛵 ¡Hola ${active.buyerName || ''}! Tu pedido está en camino.\n\n📦 Productos:\n${productsList}\n\n💰 Total: ${money(active.total)}\n📋 Pedido #${active.orderId}\n\n🔑 Palabra clave para confirmar entrega: *${keyword}*\n\nGracias por tu compra.`;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+    } else {
+      showToast('⚠️ Comprador sin teléfono; palabra clave guardada');
+    }
+
+    showToast('✅ Palabra clave guardada. Esperando confirmación del comprador.');
+  } catch (e) {
+    console.error(e);
+    showToast('❌ Error al guardar palabra clave');
+  }
+
+  hideKeywordModal();
+}
+
+async function confirmDeliveryByBuyer(orderId) {
+  if (!fb || !currentUser) return;
+  const input = document.getElementById('buyer-keyword-input');
+  const entered = (input?.value || '').trim();
+  if (!entered) { showToast('Ingresa la palabra clave'); return; }
+
+  try {
+    const orderSnap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
+    if (!orderSnap.exists()) { showToast('Pedido no encontrado'); return; }
+    const order = orderSnap.data();
+
+    const expected = (order.deliveryKeyword || '').trim();
+    if (!expected) { showToast('El vendedor aún no ha enviado palabra clave'); return; }
+    if (entered.toLowerCase() !== expected.toLowerCase()) {
+      showToast('❌ Palabra clave incorrecta');
+      return;
+    }
+
+    showLoader('Confirmando entrega...');
+
+    await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), {
+      status: 'delivered',
+      buyerConfirmed: true,
+      deliveredAt: fb.serverTimestamp(),
+    });
+
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'orders', orderId), {
+        status: 'delivered',
+      });
+    } catch (e) { /* ignore */ }
+
+    const sellerMessages = order.sellerMessages || [];
+    for (const sm of sellerMessages) {
+      try {
+        await fb.updateDoc(fb.doc(fb.db, 'users', sm.sellerId, 'messages', sm.messageId), {
+          delivered: true,
+          deliveredAt: fb.serverTimestamp(),
+          read: true,
+        });
+
+        const saleMsg = {
+          orderId: order.orderId,
+          buyerName: order.buyerName || '',
+          items: sm.items || [],
+          total: sm.total || 0,
+        };
+        await recordSaleForSeller(saleMsg, sm.sellerId);
+      } catch (e) { console.warn('update seller msg:', e); }
+    }
+
+    hideLoader();
+    showToast('✅ Entrega confirmada — pedido concluido');
+    renderTracking(orderId);
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error al confirmar');
   }
 }
 
-/* ============ NUEVO: CHATS IN-APP ============ */
+/* ============ CHATS IN-APP ============ */
 function getChatId(uid1, uid2, productId) {
   const sorted = [uid1, uid2].sort();
   return `${productId || 'general'}__${sorted[0]}__${sorted[1]}`;
@@ -2978,7 +3156,6 @@ async function openChat(chatId) {
   currentChatId = chatId;
   currentChatInfo = { otherUid, otherName, chat };
 
-  // Marcar como leído
   try {
     const updates = {};
     updates[`lastReadBy.${currentUser.uid}`] = fb.serverTimestamp();
@@ -3322,7 +3499,6 @@ function closeScreen(id) {
 function closeAllScreens() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('open'));
   document.body.style.overflow = '';
-  // Limpiar chat si estaba abierto
   if (unsubChatMessages) { unsubChatMessages(); unsubChatMessages = null; }
   currentChatId = null;
   currentChatInfo = null;
@@ -3383,14 +3559,17 @@ window.showBlockedModal = showBlockedModal;
 window.hideBlockedModal = hideBlockedModal;
 window.goToSellerDashboard = goToSellerDashboard;
 window.renderSellerDashboard = renderSellerDashboard;
-window.markAsPaid = markAsPaid;
-/* NUEVOS EXPORTS */
+window.sendPaymentProof = sendPaymentProof;
 window.switchDetailPhoto = switchDetailPhoto;
 window.openChatFromProduct = openChatFromProduct;
 window.openChatById = openChatById;
 window.sendChatMessage = sendChatMessage;
 window.closeChat = hideChatScreen;
 window.viewProductFromChat = viewProductFromChat;
+/* NUEVOS EXPORTS */
+window.hideKeywordModal = hideKeywordModal;
+window.confirmKeyword = confirmKeyword;
+window.confirmDeliveryByBuyer = confirmDeliveryByBuyer;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
