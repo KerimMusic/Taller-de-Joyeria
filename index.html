@@ -25,7 +25,6 @@
   }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
 
-  /* LOGIN */
   #login-screen {
     position: fixed; inset: 0; z-index: 500;
     background: linear-gradient(135deg, #006847 0%, #004d33 60%, #003322 100%);
@@ -59,7 +58,6 @@
   .login-terms { font-size: 12px; opacity: .7; max-width: 300px; line-height: 1.5; margin-top: 16px; }
   .login-terms a { color: white; text-decoration: underline; }
 
-  /* ONBOARDING */
   #onboarding-screen {
     position: fixed; inset: 0; z-index: 450;
     background: var(--bg); display: none; flex-direction: column;
@@ -115,7 +113,6 @@
   }
   .privacy-note .ico { font-size: 18px; flex-shrink: 0; }
 
-  /* APP */
   header {
     position: sticky; top: 0; z-index: 100;
     background: linear-gradient(135deg, var(--primary), var(--primary-dark));
@@ -376,7 +373,6 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* CARRUSEL DE PUBLICACIONES EN EL PERFIL */
   #profile-pubs::-webkit-scrollbar { display: none; }
   .profile-pub-card {
     min-width: 140px; max-width: 140px; flex-shrink: 0;
@@ -396,7 +392,6 @@
   }
   .profile-pub-price { font-size: 13px; font-weight: 800; color: var(--primary); margin-top: 4px; }
 
-  /* ===== MENÚ HAMBURGUESA (LADO DERECHO) ===== */
   .drawer-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,.5);
     z-index: 300; opacity: 0; pointer-events: none; transition: opacity .25s;
@@ -426,7 +421,6 @@
   .drawer-body { padding: 12px; }
   .drawer .menu-list { box-shadow: var(--shadow); }
 
-  /* ===== COLA DE ENTREGAS ===== */
   .queue-banner {
     background: #eff6ff; border-radius: 10px; padding: 12px;
     margin-bottom: 16px; font-size: 13px; color: #1e40af;
@@ -448,7 +442,6 @@
     font-weight: 700; margin-top: 8px;
   }
 
-  /* ===== DETALLE DE PEDIDO (PANTALLA COMPLETA) ===== */
   .delivery-detail-img {
     width: 100%; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden;
     background: linear-gradient(135deg, #eef2f7, #dde5ee);
@@ -470,7 +463,6 @@
   }
   .delivery-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
 
-  /* ===== MODALES FLOTANTES ===== */
   .modal-overlay {
     position: fixed; inset: 0; z-index: 400;
     background: rgba(0,0,0,.6);
@@ -736,7 +728,6 @@
       <div class="stat"><div class="stat-val" id="stat-favs">0</div><div class="stat-lbl">Favoritos</div></div>
     </div>
 
-    <!-- CARRUSEL DE PUBLICACIONES DEL PROPIETARIO -->
     <div style="padding:0 16px 16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <h3 style="font-size:15px;font-weight:700">🏷️ Mis publicaciones</h3>
@@ -762,7 +753,6 @@
     <div class="screen-body" id="mypubs-body"></div>
   </div>
 
-  <!-- ===== EDITAR PERFIL (CON FOTO) ===== -->
   <div class="screen" id="screen-editprofile">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-editprofile')">←</button><h2>Editar perfil</h2></div>
     <div class="screen-body">
@@ -788,31 +778,26 @@
     <div class="screen-body" id="notif-body"></div>
   </div>
 
-  <!-- ===== PEDIDOS POR ENTREGAR (COLA FIFO) ===== -->
   <div class="screen" id="screen-messages">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-messages')">←</button><h2>Pedidos por entregar</h2></div>
     <div class="screen-body" id="messages-body"></div>
   </div>
 
-  <!-- ===== PANTALLA COMPLETA DE DETALLE DEL PEDIDO ===== -->
   <div class="screen" id="screen-delivery-detail">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-delivery-detail')">←</button><h2>Detalle del pedido</h2></div>
     <div class="screen-body" id="delivery-detail-body"></div>
   </div>
 
-  <!-- ===== MIS VENTAS Y PAGOS ===== -->
   <div class="screen" id="screen-seller">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-seller')">←</button><h2>Mis ventas y pagos</h2></div>
     <div class="screen-body" id="seller-body"></div>
   </div>
 
-  <!-- ===== MIS CHATS (LISTA) ===== -->
   <div class="screen" id="screen-chats">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-chats')">←</button><h2>Mis chats</h2></div>
     <div class="screen-body" id="chats-body"></div>
   </div>
 
-  <!-- ===== CHAT CONVERSACIÓN (PANTALLA COMPLETA) ===== -->
   <div class="screen" id="screen-chat" style="overflow:hidden;z-index:250">
     <div class="screen-header" style="background:var(--primary);color:white;border-bottom:none">
       <button class="back-btn" onclick="window.closeChat()" style="background:rgba(255,255,255,.2);color:white">←</button>
@@ -829,7 +814,6 @@
     </div>
   </div>
 
-  <!-- ===== MENÚ HAMBURGUESA (OPCIONES DEL PERFIL) ===== -->
   <div class="drawer-overlay" id="drawer-overlay" onclick="window.closeDrawer()"></div>
   <aside class="drawer" id="drawer">
     <div class="drawer-head">
@@ -857,7 +841,7 @@
   </aside>
 </div>
 
-<!-- ===== MODAL DE ACUERDOS Y CONDICIONES (COMISIÓN 16%) ===== -->
+<!-- ===== MODAL DE ACUERDOS Y CONDICIONES ===== -->
 <div id="terms-modal" class="modal-overlay" onclick="if(event.target===this)window.hideTermsModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -868,13 +852,11 @@
       <p style="font-size:14px;line-height:1.6;margin-bottom:14px">
         Al publicar un producto en esta plataforma aceptas que por cada venta realizada se cobrará una comisión del <strong>16%</strong> sobre el total de la venta.
       </p>
-
       <div class="modal-info-box">
         <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Deposita o transfiere a:</div>
         <div style="font-weight:800;font-size:15px">🏦 Cuenta Bancomer</div>
         <div style="font-family:monospace;font-size:14px;letter-spacing:1px;margin-top:6px;background:white;padding:10px;border-radius:8px;text-align:center;font-weight:700">4815163196741147</div>
       </div>
-
       <div style="background:#fef3c7;border-radius:10px;padding:12px;font-size:13px;line-height:1.6;color:#92400e;margin-bottom:14px">
         <strong>📅 Plazos de pago:</strong>
         <ul style="margin:8px 0 0 16px;padding:0">
@@ -884,7 +866,6 @@
           <li>Tu cuenta se desbloqueará cuando estés al corriente.</li>
         </ul>
       </div>
-
       <label class="modal-check-row">
         <input type="checkbox" id="terms-checkbox">
         <span><strong>Acepto los acuerdos y condiciones</strong> de venta y comisión de la plataforma.</span>
@@ -912,28 +893,28 @@
   </div>
 </div>
 
-<!-- ===== NUEVO: MODAL PALABRA CLAVE (VENDEDOR) ===== -->
-<div id="keyword-modal" class="modal-overlay" onclick="if(event.target===this)window.hideKeywordModal()">
+<!-- ===== NUEVO: MODAL ENTRADA DE PALABRA CLAVE (VENDEDOR) ===== -->
+<div id="keyword-entry-modal" class="modal-overlay" onclick="if(event.target===this)window.hideKeywordEntryModal()">
   <div class="modal-card">
     <div class="modal-head">
       <div class="modal-icon">🔑</div>
-      <h2>Palabra clave de entrega</h2>
+      <h2>Confirmar entrega</h2>
     </div>
     <div class="modal-body">
       <p style="font-size:14px;line-height:1.5;margin-bottom:14px">
-        Escribe una palabra clave que el comprador deberá ingresar para confirmar que recibió el pedido. Puede ser cualquier palabra.
+        Ingresa la <strong>palabra clave</strong> que el comprador te dio al recibir el pedido. Sin ella no se puede confirmar la entrega.
       </p>
       <div class="form-group">
-        <label>Palabra clave *</label>
-        <input id="keyword-input" placeholder="Ej. entregado" maxlength="30">
+        <label>Palabra clave del comprador *</label>
+        <input id="keyword-entry-input" placeholder="Ej. SOL4821" maxlength="30" autocomplete="off">
       </div>
-      <div style="font-size:12px;color:var(--muted)">
-        Esta palabra se guardará en el historial del pedido.
+      <div style="font-size:12px;color:var(--muted);margin-top:8px;background:#eff6ff;padding:10px;border-radius:8px">
+        💡 El comprador ve su palabra clave en la pantalla de <strong>seguimiento del pedido</strong>.
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn btn-outline" onclick="window.hideKeywordModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="window.confirmKeyword()">Guardar y avisar</button>
+      <button class="btn btn-outline" onclick="window.hideKeywordEntryModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="window.submitKeywordEntry()">Confirmar entrega</button>
     </div>
   </div>
 </div>
@@ -1006,12 +987,10 @@ let productsLoaded = false;
 let messagesLoaded = false;
 let currentDeliveryMsgId = null;
 
-/* CHAT */
 let unsubChats = null, unsubChatMessages = null;
 let chatsCache = [], chatMessagesCache = [];
 let currentChatId = null, currentChatInfo = null;
 
-/* PALABRA CLAVE */
 let pendingKeywordMsgId = null;
 
 let productRandomOrder = {};
@@ -1033,9 +1012,24 @@ function addNotif(message) {
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
 }
 
+/* NUEVO: Notificar a cualquier usuario */
+function notifyUser(uid, message) {
+  if (!fb || !uid) return;
+  const ref = fb.doc(fb.collection(fb.db, 'users', uid, 'notifications'));
+  fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
+}
+
 function escapeHtml(s) {
   if (s === null || s === undefined) return '';
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============ NUEVO: GENERAR PALABRA CLAVE PREDETERMINADA ============ */
+function generateDeliveryKeyword() {
+  const words = ['SOL','LUNA','ESTRELLA','MAR','CIELO','NUBE','MANGO','ROSA','TORO','GATO','PERRO','AGUA','FUEGO','TIERRA','VIENTO','FLOR','PIEDRA','MONTE','RIO','ARBOL'];
+  const word = words[Math.floor(Math.random() * words.length)];
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return word + num;
 }
 
 /* ============ WHATSAPP HELPERS ============ */
@@ -1879,6 +1873,7 @@ async function confirmOrder(addr) {
     const total = subtotal + shipping.cost;
     const orderRef = fb.doc(fb.collection(fb.db, 'orders'));
     const orderId = orderRef.id;
+    const deliveryKeyword = generateDeliveryKeyword();
     const order = {
       orderId, buyerId: currentUser.uid,
       buyerEmail: currentUser.email, buyerName: userProfile.name,
@@ -1900,6 +1895,7 @@ async function confirmOrder(addr) {
       total, address: addr,
       origin: { lat: items[0].product.lat, lng: items[0].product.lng },
       status: 'received',
+      deliveryKeyword: deliveryKeyword,
       createdAt: fb.serverTimestamp(),
       timeline: [{ status: 'received', note: 'Pedido recibido correctamente', time: new Date().toISOString() }],
       courierPos: { lat: items[0].product.lat, lng: items[0].product.lng },
@@ -1976,6 +1972,8 @@ async function notifySellers(order) {
         items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
       });
+      // NUEVO: notificar al vendedor
+      notifyUser(sellerId, `📦 Nuevo pedido #${order.orderId} de ${order.buyerName || 'Comprador'}`);
     } catch (e) { console.warn('No se pudo notificar al vendedor', sellerId, e); }
   }
 
@@ -1997,14 +1995,14 @@ function simulateOrderProgress(orderId, order) {
   ];
   steps.forEach(s => setTimeout(() => updateOrderStatus(orderId, s.status, s.note), s.delay));
 
-  // Último paso: si hay palabra clave, esperar confirmación del comprador
+  // Último paso: solo auto-confirmar si NO hay keyword (si hay, esperar al vendedor)
   setTimeout(async () => {
     try {
       const snap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
       if (snap.exists()) {
         const data = snap.data();
-        if (data.deliveryKeyword && !data.buyerConfirmed) {
-          return; // esperar confirmación del comprador
+        if (data.deliveryKeyword && data.status !== 'delivered') {
+          return; // esperar confirmación del vendedor
         }
       }
       updateOrderStatus(orderId, 'delivered', '✅ Pedido entregado');
@@ -2104,26 +2102,26 @@ async function renderTracking(orderId) {
     eta = Math.max(1, Math.round(remaining / 250));
   }
 
-  const showKeywordConfirm = (
+  // NUEVO: mostrar keyword al comprador (no al vendedor)
+  const showKeywordToBuyer = (
     order.deliveryKeyword &&
     order.status !== 'delivered' &&
-    order.buyerId === currentUser?.uid &&
-    !order.buyerConfirmed
+    order.buyerId === currentUser?.uid
   );
 
-  const keywordBlock = showKeywordConfirm ? `
-    <div style="background:white;border-radius:12px;padding:14px;margin-top:16px;box-shadow:var(--shadow)">
-      <div style="font-size:15px;font-weight:700;margin-bottom:8px">🔑 Confirmar entrega</div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5">
-        Ingresa la palabra clave que te dio el vendedor para confirmar que recibiste el pedido.
-      </p>
-      <input id="buyer-keyword-input" placeholder="Palabra clave" style="margin-bottom:10px">
-      <button class="btn btn-primary" onclick="window.confirmDeliveryByBuyer('${orderId}')">Confirmar entrega</button>
+  const keywordBlock = showKeywordToBuyer ? `
+    <div style="background:#fef3c7;border-radius:12px;padding:16px;margin-bottom:16px;border:2px solid var(--gold);box-shadow:var(--shadow)">
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px;text-align:center;color:#92400e">🔑 Tu palabra clave de entrega</div>
+      <div style="font-size:13px;color:#92400e;margin-bottom:12px;text-align:center;line-height:1.5">
+        Cuando el vendedor llegue con tu pedido, dale esta palabra clave. Sin ella no podrá confirmar la entrega.
+      </div>
+      <div style="background:white;padding:18px;border-radius:10px;text-align:center;font-size:26px;font-weight:800;letter-spacing:3px;color:var(--primary);font-family:monospace">${escapeHtml(order.deliveryKeyword)}</div>
     </div>
   ` : '';
 
   $('tracking-body').innerHTML = `
     <div id="tracking-map"></div>
+    ${keywordBlock}
     <div style="background:white;border-radius:12px;padding:14px;margin-bottom:16px;box-shadow:var(--shadow)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <span style="font-weight:700;font-size:15px">${order.orderId}</span>
@@ -2138,7 +2136,6 @@ async function renderTracking(orderId) {
         ${statusOrder.map((s, i) => `<li class="${i < currentIdx ? 'done' : i === currentIdx ? 'active' : ''}">${statusLabels[s]}</li>`).join('')}
       </ul>
     </div>
-    ${keywordBlock}
   `;
   initTrackingMap(order);
 }
@@ -2493,7 +2490,7 @@ function renderSellerDashboard() {
   `;
 }
 
-/* ============ NUEVO: ENVIAR COMPROBANTE POR TELEGRAM ============ */
+/* ============ ENVIAR COMPROBANTE POR TELEGRAM ============ */
 function sendPaymentProof() {
   const pending = sellerStatus?.pendingBalance || 0;
   const text = `Hola Soporte, envío comprobante de pago.\nAdeudo: ${money(pending)}\nCuenta Bancomer: ${BANCOMER_ACCOUNT}\nUsuario: ${userProfile.name || ''} (${userProfile.email || ''})`;
@@ -2759,7 +2756,7 @@ function renderMessages() {
          <span class="q-ico">📋</span>
          <div>
            <strong>Cola de entregas:</strong> tienes <strong>${pendingCount}</strong> pedido${pendingCount === 1 ? '' : 's'} pendiente${pendingCount === 1 ? '' : 's'}${doneCount > 0 ? ` y <strong>${doneCount}</strong> ya entregado${doneCount === 1 ? '' : 's'}` : ''}.
-           Abre el pedido activo para avisar al comprador antes de continuar con el siguiente.
+           Abre el pedido activo y pide al comprador su palabra clave de entrega.
          </div>
        </div>`
     : `<div class="queue-banner" style="background:#d1fae5;color:#065f46">
@@ -2880,22 +2877,16 @@ function renderDeliveryDetail(msgId) {
 
   let actionHtml = '';
   if (isActive) {
-    if (msg.deliveryKeyword) {
-      actionHtml = `
-        <div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
-          ⏳ Palabra clave enviada: <strong>${escapeHtml(msg.deliveryKeyword)}</strong><br>
-          Esperando confirmación del comprador.
+    actionHtml = `
+      <div class="screen-footer" style="position:static;margin:0 -16px -16px;border-top:1px solid var(--border);background:white;padding:16px">
+        <div style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:10px">
+          Pide al comprador la <strong>palabra clave</strong> que ve en su seguimiento
         </div>
-      `;
-    } else {
-      actionHtml = `
-        <div class="screen-footer" style="position:static;margin:0 -16px -16px;border-top:1px solid var(--border);background:white;padding:16px">
-          <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
-            🛵 AVISAR QUE YA VA LLEGAR
-          </button>
-        </div>
-      `;
-    }
+        <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
+          🔑 CONFIRMAR ENTREGA
+        </button>
+      </div>
+    `;
   } else if (isBlocked) {
     actionHtml = `
       <div class="delivery-lock-note" style="margin-top:14px;padding:14px;font-size:13px">
@@ -2905,7 +2896,7 @@ function renderDeliveryDetail(msgId) {
   } else {
     actionHtml = `
       <div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
-        ✅ Este pedido ya fue avisado / entregado${doneStr ? ` el ${doneStr}` : ''}.
+        ✅ Este pedido ya fue entregado${doneStr ? ` el ${doneStr}` : ''}.
       </div>
     `;
   }
@@ -2936,7 +2927,6 @@ function renderDeliveryDetail(msgId) {
     </div>
     ${dateStr ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📅 Pedido recibido: ${dateStr}</div>` : ''}
     ${done && doneStr ? `<div style="font-size:12px;color:var(--success);font-weight:700;margin-bottom:6px">✅ Entregado: ${doneStr}</div>` : ''}
-    ${msg.deliveryKeyword ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">🔑 Palabra clave: <strong>${escapeHtml(msg.deliveryKeyword)}</strong></div>` : ''}
     ${actionHtml}
   `;
 }
@@ -2950,9 +2940,9 @@ async function markMessagesRead() {
   }
 }
 
-/* ============ NUEVO: PALABRA CLAVE ============ */
-function hideKeywordModal() {
-  $('keyword-modal').classList.remove('open');
+/* ============ CONFIRMAR ENTREGA CON PALABRA CLAVE (VENDEDOR) ============ */
+function hideKeywordEntryModal() {
+  $('keyword-entry-modal').classList.remove('open');
   pendingKeywordMsgId = null;
 }
 
@@ -2962,120 +2952,142 @@ async function sendOrderOnWay(msgId) {
   if (!active) { showToast('No hay pedidos activos'); return; }
   if (active.id !== msgId) { showToast('🔒 Debes completar el pedido activo primero'); return; }
 
-  if (active.deliveryKeyword) {
-    showToast('Ya se envió palabra clave: ' + active.deliveryKeyword);
-    return;
-  }
-
   pendingKeywordMsgId = msgId;
-  const input = $('keyword-input');
+  const input = $('keyword-entry-input');
   if (input) input.value = '';
-  $('keyword-modal').classList.add('open');
+  $('keyword-entry-modal').classList.add('open');
 }
 
-async function confirmKeyword() {
-  if (!fb || !currentUser) return;
-  const input = $('keyword-input');
+async function submitKeywordEntry() {
+  const input = $('keyword-entry-input');
   const keyword = (input?.value || '').trim();
-  if (!keyword) { showToast('Ingresa una palabra clave'); return; }
+  if (!keyword) { showToast('Ingresa la palabra clave'); return; }
 
   const msgId = pendingKeywordMsgId;
   if (!msgId) return;
 
-  const active = messagesCache.find(m => m.id === msgId);
-  if (!active) return;
-
-  try {
-    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
-      deliveryKeyword: keyword,
-      onWaySentAt: fb.serverTimestamp(),
-      read: true,
-    });
-
-    if (active.orderId) {
-      try {
-        await fb.updateDoc(fb.doc(fb.db, 'orders', active.orderId), { deliveryKeyword: keyword });
-      } catch (e) { console.warn('No se pudo guardar keyword en pedido:', e); }
-    }
-
-    const phone = normalizeWhatsAppNumber(active.buyerPhone);
-    if (phone) {
-      const items = active.items || [];
-      const productsList = items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
-      const text = `🛵 ¡Hola ${active.buyerName || ''}! Tu pedido está en camino.\n\n📦 Productos:\n${productsList}\n\n💰 Total: ${money(active.total)}\n📋 Pedido #${active.orderId}\n\n🔑 Palabra clave para confirmar entrega: *${keyword}*\n\nGracias por tu compra.`;
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
-    } else {
-      showToast('⚠️ Comprador sin teléfono; palabra clave guardada');
-    }
-
-    showToast('✅ Palabra clave guardada. Esperando confirmación del comprador.');
-  } catch (e) {
-    console.error(e);
-    showToast('❌ Error al guardar palabra clave');
-  }
-
-  hideKeywordModal();
+  hideKeywordEntryModal();
+  await confirmDeliveryWithKeyword(msgId, keyword);
 }
 
-async function confirmDeliveryByBuyer(orderId) {
+async function confirmDeliveryWithKeyword(msgId, keyword) {
   if (!fb || !currentUser) return;
-  const input = document.getElementById('buyer-keyword-input');
-  const entered = (input?.value || '').trim();
-  if (!entered) { showToast('Ingresa la palabra clave'); return; }
+  const msg = messagesCache.find(m => m.id === msgId);
+  if (!msg) { showToast('Pedido no encontrado'); return; }
+  if (!msg.orderId) { showToast('Pedido sin referencia de orden'); return; }
 
   try {
-    const orderSnap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
-    if (!orderSnap.exists()) { showToast('Pedido no encontrado'); return; }
+    const orderSnap = await fb.getDoc(fb.doc(fb.db, 'orders', msg.orderId));
+    if (!orderSnap.exists()) { showToast('Orden no encontrada'); return; }
     const order = orderSnap.data();
 
     const expected = (order.deliveryKeyword || '').trim();
-    if (!expected) { showToast('El vendedor aún no ha enviado palabra clave'); return; }
-    if (entered.toLowerCase() !== expected.toLowerCase()) {
+    if (!expected) {
+      showToast('Esta orden no tiene palabra clave asignada');
+      return;
+    }
+
+    if (keyword.toLowerCase() !== expected.toLowerCase()) {
       showToast('❌ Palabra clave incorrecta');
       return;
     }
 
     showLoader('Confirmando entrega...');
 
-    await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), {
+    await fb.updateDoc(fb.doc(fb.db, 'orders', order.orderId), {
       status: 'delivered',
       buyerConfirmed: true,
       deliveredAt: fb.serverTimestamp(),
     });
 
+    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
+      delivered: true,
+      deliveredAt: fb.serverTimestamp(),
+      read: true,
+    });
+
+    // Registrar venta
+    const saleMsg = {
+      orderId: order.orderId,
+      buyerName: order.buyerName || '',
+      items: msg.items || [],
+      total: msg.total || 0,
+    };
+    try { await recordSaleForSeller(saleMsg, currentUser.uid); } catch (e) { console.warn('recordSale:', e); }
+
+    // Notificar al comprador
     try {
-      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'orders', orderId), {
-        status: 'delivered',
-      });
-    } catch (e) { /* ignore */ }
+      notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`);
+    } catch (e) { console.warn(e); }
 
-    const sellerMessages = order.sellerMessages || [];
-    for (const sm of sellerMessages) {
-      try {
-        await fb.updateDoc(fb.doc(fb.db, 'users', sm.sellerId, 'messages', sm.messageId), {
-          delivered: true,
-          deliveredAt: fb.serverTimestamp(),
-          read: true,
-        });
+    // Notificar al vendedor
+    try {
+      notifyUser(currentUser.uid, `✅ Pedido #${order.orderId} entregado — comisión registrada`);
+    } catch (e) { console.warn(e); }
 
-        const saleMsg = {
-          orderId: order.orderId,
-          buyerName: order.buyerName || '',
-          items: sm.items || [],
-          total: sm.total || 0,
-        };
-        await recordSaleForSeller(saleMsg, sm.sellerId);
-      } catch (e) { console.warn('update seller msg:', e); }
-    }
+    // Enviar mensaje interno al comprador
+    try { await sendDeliveryChatMessage(order, msg); } catch (e) { console.warn('chat msg:', e); }
 
     hideLoader();
-    showToast('✅ Entrega confirmada — pedido concluido');
-    renderTracking(orderId);
+    showToast('✅ Entrega confirmada con éxito');
+
+    if ($('screen-delivery-detail').classList.contains('open')) {
+      renderDeliveryDetail(msgId);
+    }
   } catch (e) {
     hideLoader();
     console.error(e);
-    showToast('❌ Error al confirmar');
+    showToast('❌ Error al confirmar: ' + e.message);
   }
+}
+
+/* NUEVO: Enviar mensaje interno (chat) al comprador tras confirmar entrega */
+async function sendDeliveryChatMessage(order, msg) {
+  if (!fb || !currentUser) return;
+  const firstItem = (order.items || [])[0];
+  if (!firstItem) return;
+  const productId = firstItem.productId || '';
+  const buyerId = order.buyerId;
+  const sellerId = currentUser.uid;
+
+  const chatId = getChatId(buyerId, sellerId, productId);
+  const chatRef = fb.doc(fb.db, 'chats', chatId);
+  const chatSnap = await fb.getDoc(chatRef);
+
+  const data = {
+    participants: [buyerId, sellerId].sort(),
+    participantNames: {
+      [buyerId]: order.buyerName || 'Comprador',
+      [sellerId]: userProfile.name || 'Vendedor'
+    },
+    productId,
+    productName: firstItem.name || 'Producto',
+    productPhoto: firstItem.photo || '',
+    productPrice: firstItem.price || 0,
+    buyerId,
+    sellerId,
+    updatedAt: fb.serverTimestamp(),
+  };
+  if (!chatSnap.exists()) {
+    data.createdAt = fb.serverTimestamp();
+  }
+  await fb.setDoc(chatRef, data, { merge: true });
+
+  const messageText = `✅ Tu pedido #${order.orderId} fue entregado y la palabra clave fue validada correctamente. ¡Gracias por tu compra!`;
+
+  await fb.addDoc(fb.collection(fb.db, 'chats', chatId, 'messages'), {
+    senderId: currentUser.uid,
+    senderName: userProfile.name || 'Vendedor',
+    text: messageText,
+    createdAt: fb.serverTimestamp(),
+  });
+
+  await fb.updateDoc(chatRef, {
+    lastMessage: messageText,
+    lastMessageAt: fb.serverTimestamp(),
+    lastMessageSenderId: currentUser.uid,
+    updatedAt: fb.serverTimestamp(),
+  });
 }
 
 /* ============ CHATS IN-APP ============ */
@@ -3289,6 +3301,12 @@ async function sendChatMessage() {
       lastMessageSenderId: currentUser.uid,
       updatedAt: fb.serverTimestamp(),
     });
+    // NUEVO: notificar al destinatario
+    if (currentChatInfo?.otherUid) {
+      try {
+        notifyUser(currentChatInfo.otherUid, `💬 Nuevo mensaje de ${userProfile.name || 'Usuario'}: ${text.slice(0, 80)}${text.length > 80 ? '...' : ''}`);
+      } catch (e) { console.warn(e); }
+    }
   } catch (e) {
     console.error(e);
     showToast('❌ Error al enviar mensaje');
@@ -3567,9 +3585,9 @@ window.sendChatMessage = sendChatMessage;
 window.closeChat = hideChatScreen;
 window.viewProductFromChat = viewProductFromChat;
 /* NUEVOS EXPORTS */
-window.hideKeywordModal = hideKeywordModal;
-window.confirmKeyword = confirmKeyword;
-window.confirmDeliveryByBuyer = confirmDeliveryByBuyer;
+window.hideKeywordEntryModal = hideKeywordEntryModal;
+window.submitKeywordEntry = submitKeywordEntry;
+window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
