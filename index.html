@@ -468,6 +468,40 @@
     font-size: 34px; overflow: hidden;
   }
   .delivery-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ===== MODALES FLOTANTES ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; animation: modalFade .2s;
+  }
+  .modal-overlay.open { display: flex; }
+  @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+  .modal-card {
+    background: white; border-radius: 18px; max-width: 420px; width: 100%;
+    max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    animation: modalSlide .28s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes modalSlide { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-head { text-align: center; padding: 22px 16px 8px; }
+  .modal-icon { font-size: 46px; margin-bottom: 8px; line-height: 1; }
+  .modal-head h2 { font-size: 19px; font-weight: 800; color: var(--text); }
+  .modal-body { padding: 8px 20px 16px; }
+  .modal-foot { padding: 12px 20px 20px; display: flex; gap: 10px; }
+  .modal-info-box {
+    background: #eff6ff; border-radius: 10px; padding: 12px; margin-bottom: 14px;
+  }
+  .modal-check-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 14px; line-height: 1.4; cursor: pointer;
+    padding: 10px; background: #f9fafb; border-radius: 10px;
+  }
+  .modal-check-row input[type="checkbox"] {
+    width: 22px; height: 22px; flex-shrink: 0; margin-top: 1px;
+    cursor: pointer; accent-color: var(--primary);
+  }
 </style>
 </head>
 <body>
@@ -601,7 +635,7 @@
 
   <nav class="bottom">
     <button class="nav-btn active" onclick="window.setNav('home')" id="nav-home"><span class="nav-ico">🏠</span><span>Inicio</span></button>
-    <button class="nav-btn" onclick="window.openScreen('screen-publish')" id="nav-publish"><span class="nav-ico">➕</span><span>Publicar</span></button>
+    <button class="nav-btn" onclick="window.tryPublish()" id="nav-publish"><span class="nav-ico">➕</span><span>Publicar</span></button>
     <button class="nav-btn" onclick="window.openScreen('screen-profile')" id="nav-profile"><span class="nav-ico">👤</span><span>Perfil</span></button>
   </nav>
 
@@ -759,10 +793,16 @@
     <div class="screen-body" id="messages-body"></div>
   </div>
 
-  <!-- ===== NUEVO: PANTALLA COMPLETA DE DETALLE DEL PEDIDO ===== -->
+  <!-- ===== PANTALLA COMPLETA DE DETALLE DEL PEDIDO ===== -->
   <div class="screen" id="screen-delivery-detail">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-delivery-detail')">←</button><h2>Detalle del pedido</h2></div>
     <div class="screen-body" id="delivery-detail-body"></div>
+  </div>
+
+  <!-- ===== NUEVA: MIS VENTAS Y PAGOS ===== -->
+  <div class="screen" id="screen-seller">
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-seller')">←</button><h2>Mis ventas y pagos</h2></div>
+    <div class="screen-body" id="seller-body"></div>
   </div>
 
   <!-- ===== MENÚ HAMBURGUESA (OPCIONES DEL PERFIL) ===== -->
@@ -781,6 +821,7 @@
         <button class="menu-item" onclick="window.drawerGo('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-messages')"><span class="ico">🛵</span> Pedidos por entregar <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span id="drawer-msg-badge" style="background:var(--accent);color:white;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:none">0</span><span style="color:var(--muted)">›</span></span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-seller')"><span class="ico">💰</span> Mis ventas y pagos <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
@@ -789,6 +830,61 @@
       <div style="padding:16px 0;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.1</div>
     </div>
   </aside>
+</div>
+
+<!-- ===== NUEVO: MODAL DE ACUERDOS Y CONDICIONES (COMISIÓN 16%) ===== -->
+<div id="terms-modal" class="modal-overlay" onclick="if(event.target===this)window.hideTermsModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon">⚠️</div>
+      <h2>Aviso de comisión por venta</h2>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;line-height:1.6;margin-bottom:14px">
+        Al publicar un producto en esta plataforma aceptas que por cada venta realizada se cobrará una comisión del <strong>16%</strong> sobre el total de la venta.
+      </p>
+
+      <div class="modal-info-box">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Deposita o transfiere a:</div>
+        <div style="font-weight:800;font-size:15px">🏦 Cuenta Bancomer</div>
+        <div style="font-family:monospace;font-size:14px;letter-spacing:1px;margin-top:6px;background:white;padding:10px;border-radius:8px;text-align:center;font-weight:700">4815163196741147</div>
+      </div>
+
+      <div style="background:#fef3c7;border-radius:10px;padding:12px;font-size:13px;line-height:1.6;color:#92400e;margin-bottom:14px">
+        <strong>📅 Plazos de pago:</strong>
+        <ul style="margin:8px 0 0 16px;padding:0">
+          <li>Tienes <strong>5 días hábiles</strong> después de la fecha de corte mensual para cubrir tu adeudo.</li>
+          <li>Si no realizas el pago en ese plazo, tu cuenta se <strong>bloqueará para vender</strong>.</li>
+          <li>Podrás seguir <strong>comprando</strong> normalmente.</li>
+          <li>Tu cuenta se desbloqueará cuando estés al corriente.</li>
+        </ul>
+      </div>
+
+      <label class="modal-check-row">
+        <input type="checkbox" id="terms-checkbox">
+        <span><strong>Acepto los acuerdos y condiciones</strong> de venta y comisión de la plataforma.</span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="window.hideTermsModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="window.acceptTerms()">Aceptar y continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NUEVO: MODAL DE CUENTA BLOQUEADA ===== -->
+<div id="blocked-modal" class="modal-overlay" onclick="if(event.target===this)window.hideBlockedModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-icon">🔒</div>
+      <h2>Cuenta bloqueada para vender</h2>
+    </div>
+    <div class="modal-body" id="blocked-modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="window.hideBlockedModal()">Cerrar</button>
+      <button class="btn btn-primary" onclick="window.goToSellerDashboard()">Ver mis pagos</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -844,20 +940,25 @@
 <!-- LÓGICA DE LA APP -->
 <script>
 const GOOGLE_MAPS_API_KEY = 'TU_API_KEY_AQUI';
+const COMMISSION_RATE = 0.16;
+const BANCOMER_ACCOUNT = '4815163196741147';
+const GRACE_BUSINESS_DAYS = 5;
 
 let fb = null, currentUser = null, userProfile = {};
 let productsCache = [], cartCache = [], favsCache = [], ordersCache = [], messagesCache = [];
+let sellerStatus = null, sellerStatusLoaded = false;
+let salesCache = [], paymentsCache = [];
 let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null, unsubMessages = null;
+let unsubSellerStatus = null, unsubSales = null, unsubPayments = null;
 let isFinishingOnb = false;
 let productsLoaded = false;
 let messagesLoaded = false;
 let currentDeliveryMsgId = null;
 
-/* Orden aleatorio ESTABLE por producto */
 let productRandomOrder = {};
 
 const $ = id => document.getElementById(id);
-const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
+const money = n => '$' + Number(n || 0).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
 
 function showToast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -882,6 +983,28 @@ function normalizeWhatsAppNumber(phone) {
   if (digits.length === 12 && digits.startsWith('52')) return digits;
   if (digits.length === 13 && digits.startsWith('521')) return digits;
   return digits;
+}
+
+/* ============ FECHAS HÁBILES ============ */
+function addBusinessDays(date, days) {
+  const r = new Date(date.getTime());
+  let added = 0;
+  while (added < days) {
+    r.setDate(r.getDate() + 1);
+    const dow = r.getDay();
+    if (dow !== 0 && dow !== 6) added++;
+  }
+  return r;
+}
+function getEndOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+function toDateSafe(ts) {
+  if (!ts) return null;
+  if (typeof ts.toDate === 'function') return ts.toDate();
+  if (ts instanceof Date) return ts;
+  const d = new Date(ts);
+  return isNaN(d.getTime()) ? null : d;
 }
 
 /* ============ PRODUCTOS DE EJEMPLO (ELIMINADOS) ============ */
@@ -915,11 +1038,7 @@ function compressImage(file, maxWidth = 800, quality = 0.75) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         canvas.toBlob((blob) => {
-          resolve({
-            blob,
-            dataUrl: canvas.toDataURL('image/jpeg', quality),
-            name: file.name
-          });
+          resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', quality), name: file.name });
         }, 'image/jpeg', quality);
       };
       img.onerror = () => resolve(null);
@@ -930,21 +1049,19 @@ function compressImage(file, maxWidth = 800, quality = 0.75) {
   });
 }
 
-/* ============ SUBIDA A STORAGE CON TIMEOUT Y PROGRESO ============ */
+/* ============ SUBIDA A STORAGE ============ */
 function uploadBlobWithTimeout(path, blob, timeoutMs = 8000, onProgress) {
   return new Promise((resolve, reject) => {
     if (!fb || !blob) return reject(new Error('Sin archivo'));
     const r = fb.storageRef(fb.storage, path);
     const task = fb.uploadBytesResumable(r, blob);
     let done = false;
-
     const timer = setTimeout(() => {
       if (done) return;
       done = true;
       try { task.cancel(); } catch(e) {}
       reject(new Error('TIMEOUT_STORAGE'));
     }, timeoutMs);
-
     task.on('state_changed',
       (snap) => {
         if (onProgress && snap.totalBytes > 0) {
@@ -996,6 +1113,10 @@ function logout() {
     $('login-screen').classList.remove('hidden');
     messagesCache = [];
     currentDeliveryMsgId = null;
+    sellerStatus = null;
+    sellerStatusLoaded = false;
+    salesCache = [];
+    paymentsCache = [];
     updateMessagesBadge();
     showToast('Sesión cerrada');
   });
@@ -1010,6 +1131,8 @@ async function handleAuthState(user) {
     currentUser = null; userProfile = {};
     productsLoaded = false;
     messagesLoaded = false;
+    sellerStatus = null;
+    sellerStatusLoaded = false;
     return;
   }
   currentUser = user;
@@ -1253,6 +1376,7 @@ async function enterApp() {
 
   productsLoaded = false;
   messagesLoaded = false;
+  sellerStatusLoaded = false;
 
   if (unsubProducts) unsubProducts();
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
@@ -1296,6 +1420,28 @@ async function enterApp() {
       renderDeliveryDetail(currentDeliveryMsgId);
     }
   }, err => { messagesLoaded = true; console.warn('Messages snapshot:', err); });
+
+  // NUEVO: suscripción al estado de vendedor (términos, balance, fecha de pago)
+  if (unsubSellerStatus) unsubSellerStatus();
+  unsubSellerStatus = fb.onSnapshot(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), snap => {
+    sellerStatus = snap.exists() ? snap.data() : null;
+    sellerStatusLoaded = true;
+    if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
+  }, err => { sellerStatusLoaded = true; console.warn('SellerStatus snapshot:', err); });
+
+  // NUEVO: suscripción a historial de ventas
+  if (unsubSales) unsubSales();
+  unsubSales = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'sales'), snap => {
+    salesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
+  }, err => console.warn('Sales snapshot:', err));
+
+  // NUEVO: suscripción a historial de pagos
+  if (unsubPayments) unsubPayments();
+  unsubPayments = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'payments'), snap => {
+    paymentsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
+  }, err => console.warn('Payments snapshot:', err));
 
   renderCategories();
   updateProfileUI();
@@ -1653,7 +1799,6 @@ async function confirmOrder(addr) {
       await fb.deleteDoc(fb.doc(fb.db, 'users', currentUser.uid, 'cart', c.id));
     }
 
-    // Enviar pedido al vendedor (cola FIFO)
     try { await notifySellers(order); } catch (e) { console.warn('notifySellers:', e); }
 
     hideLoader();
@@ -1888,6 +2033,324 @@ function renderFavs() {
   </div>`;
 }
 
+/* ============ NUEVO: ACUERDOS Y CONDICIONES DE VENTA ============ */
+function showTermsModal() {
+  const cb = $('terms-checkbox');
+  if (cb) cb.checked = false;
+  $('terms-modal').classList.add('open');
+}
+function hideTermsModal() {
+  $('terms-modal').classList.remove('open');
+}
+
+async function acceptTerms() {
+  const cb = $('terms-checkbox');
+  if (!cb || !cb.checked) {
+    showToast('⚠️ Debes aceptar los acuerdos y condiciones');
+    return;
+  }
+  if (!fb || !currentUser) return;
+  try {
+    showLoader('Guardando acuerdos...');
+    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), {
+      termsAccepted: true,
+      acceptedAt: fb.serverTimestamp(),
+      commissionRate: COMMISSION_RATE,
+      bancomerAccount: BANCOMER_ACCOUNT,
+    }, { merge: true });
+    hideLoader();
+    hideTermsModal();
+    showToast('✅ Acuerdos aceptados');
+    setTimeout(() => openScreen('screen-publish'), 250);
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+}
+
+/* ============ NUEVO: ESTADO DE BLOQUEO ============ */
+function isSellerBlocked() {
+  if (!sellerStatus) return false;
+  if (!sellerStatus.pendingBalance || sellerStatus.pendingBalance <= 0) return false;
+  if (!sellerStatus.paymentDueDate) return false;
+  const dueDate = toDateSafe(sellerStatus.paymentDueDate);
+  if (!dueDate) return false;
+  const graceEnd = addBusinessDays(dueDate, GRACE_BUSINESS_DAYS);
+  return new Date() > graceEnd;
+}
+
+function getBlockedDetails() {
+  const status = sellerStatus || {};
+  const pending = status.pendingBalance || 0;
+  const dueDate = toDateSafe(status.paymentDueDate);
+  const graceEnd = dueDate ? addBusinessDays(dueDate, GRACE_BUSINESS_DAYS) : null;
+  return { pending, dueDate, graceEnd };
+}
+
+function showBlockedModal() {
+  const { pending, dueDate, graceEnd } = getBlockedDetails();
+  $('blocked-modal-body').innerHTML = `
+    <p style="font-size:14px;line-height:1.6;margin-bottom:14px;text-align:center">
+      Tu cuenta está bloqueada para <strong>vender</strong> porque tienes un adeudo pendiente que superó el plazo de pago.
+    </p>
+
+    <div style="background:#fee2e2;border-radius:10px;padding:12px;margin-bottom:14px;text-align:center">
+      <div style="font-size:12px;color:#991b1b;margin-bottom:4px">Adeudo pendiente:</div>
+      <div style="font-size:24px;font-weight:800;color:#991b1b">${money(pending)}</div>
+    </div>
+
+    ${graceEnd ? `<div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:14px">El plazo de pago venció el <strong>${graceEnd.toLocaleDateString('es-MX')}</strong></div>` : ''}
+
+    <div class="modal-info-box">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Deposita o transfiere a:</div>
+      <div style="font-weight:800;font-size:15px">🏦 Cuenta Bancomer</div>
+      <div style="font-family:monospace;font-size:14px;letter-spacing:1px;margin-top:6px;background:white;padding:10px;border-radius:8px;text-align:center;font-weight:700">${BANCOMER_ACCOUNT}</div>
+    </div>
+
+    <div style="font-size:13px;color:var(--muted);text-align:center">
+      Puedes seguir <strong>comprando</strong> normalmente. Tu cuenta se desbloqueará cuando estés al corriente.
+    </div>
+  `;
+  $('blocked-modal').classList.add('open');
+}
+function hideBlockedModal() { $('blocked-modal').classList.remove('open'); }
+function goToSellerDashboard() {
+  hideBlockedModal();
+  setTimeout(() => openScreen('screen-seller'), 250);
+}
+
+/* ============ NUEVO: FLUJO PARA PUBLICAR (check términos + bloqueo) ============ */
+async function tryPublish() {
+  if (!fb || !currentUser) return;
+  // Esperar a que cargue sellerStatus (hasta 3 segundos)
+  for (let i = 0; i < 30 && !sellerStatusLoaded; i++) {
+    await new Promise(r => setTimeout(r, 100));
+  }
+  if (!sellerStatus?.termsAccepted) {
+    showTermsModal();
+    return;
+  }
+  if (isSellerBlocked()) {
+    showBlockedModal();
+    return;
+  }
+  openScreen('screen-publish');
+}
+
+/* ============ NUEVO: REGISTRAR VENTA (cuando se entrega un pedido) ============ */
+async function recordSale(msg) {
+  if (!fb || !currentUser) return;
+  const gross = Number(msg.total || 0);
+  if (gross <= 0) return;
+  const commission = +(gross * COMMISSION_RATE).toFixed(2);
+  const net = +(gross - commission).toFixed(2);
+
+  try {
+    // 1. Registro de venta
+    await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'sales'), {
+      orderId: msg.orderId || '',
+      saleDate: fb.serverTimestamp(),
+      items: msg.items || [],
+      buyerName: msg.buyerName || '',
+      gross: gross,
+      commission: commission,
+      net: net,
+      paid: false,
+    });
+
+    // 2. Actualizar sellerStatus
+    const ref = fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main');
+    const snap = await fb.getDoc(ref);
+    const current = snap.exists() ? snap.data() : {};
+
+    const newBalance = +((current.pendingBalance || 0) + commission).toFixed(2);
+    const newTotalSales = +((current.totalSales || 0) + gross).toFixed(2);
+    const newTotalCommission = +((current.totalCommission || 0) + commission).toFixed(2);
+
+    const updates = {
+      pendingBalance: newBalance,
+      totalSales: newTotalSales,
+      totalCommission: newTotalCommission,
+      commissionRate: COMMISSION_RATE,
+      bancomerAccount: BANCOMER_ACCOUNT,
+    };
+
+    // Fijar fecha de pago si no hay o si ya venció (nuevo ciclo)
+    const now = new Date();
+    const currentDue = toDateSafe(current.paymentDueDate);
+    if (!currentDue || currentDue < now) {
+      updates.paymentDueDate = getEndOfMonth(now);
+    }
+
+    await fb.setDoc(ref, updates, { merge: true });
+  } catch (e) {
+    console.warn('recordSale error:', e);
+  }
+}
+
+/* ============ NUEVO: PANEL DE VENTAS Y PAGOS ============ */
+function renderSellerDashboard() {
+  const container = $('seller-body');
+  if (!container) return;
+
+  const status = sellerStatus || {};
+
+  if (!status.termsAccepted) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">💰</div>
+        <h3>Sin cuenta de vendedor</h3>
+        <p>Acepta los términos de venta para poder publicar productos y ver tu historial.</p>
+        <button class="btn btn-primary" style="margin-top:16px;max-width:260px;margin-left:auto;margin-right:auto"
+          onclick="window.closeScreen('screen-seller');window.tryPublish()">Ver términos</button>
+      </div>
+    `;
+    return;
+  }
+
+  const pending = status.pendingBalance || 0;
+  const totalSales = status.totalSales || 0;
+  const totalCommission = status.totalCommission || 0;
+  const blocked = isSellerBlocked();
+  const dueDate = toDateSafe(status.paymentDueDate);
+  const graceEnd = dueDate ? addBusinessDays(dueDate, GRACE_BUSINESS_DAYS) : null;
+
+  let dueInfo = '';
+  if (pending > 0 && graceEnd) {
+    const now = new Date();
+    const daysLeft = Math.ceil((graceEnd - now) / (1000 * 60 * 60 * 24));
+    if (blocked) {
+      dueInfo = `<div style="background:#fee2e2;color:#991b1b;padding:10px;border-radius:8px;font-size:13px;font-weight:700;margin-top:10px">🔒 Plazo vencido — cuenta bloqueada para vender</div>`;
+    } else if (daysLeft <= 0) {
+      dueInfo = `<div style="background:#fef3c7;color:#92400e;padding:10px;border-radius:8px;font-size:13px;font-weight:700;margin-top:10px">⚠️ Vence hoy</div>`;
+    } else {
+      dueInfo = `<div style="font-size:12px;opacity:.9;margin-top:10px">📅 Fecha límite: <strong>${graceEnd.toLocaleDateString('es-MX')}</strong> · ${daysLeft} día${daysLeft === 1 ? '' : 's'} restante${daysLeft === 1 ? '' : 's'}</div>`;
+    }
+  } else if (pending > 0 && !graceEnd) {
+    dueInfo = `<div style="font-size:12px;opacity:.9;margin-top:10px">📅 Fecha límite pendiente de asignar</div>`;
+  }
+
+  const salesHtml = salesCache.length
+    ? [...salesCache]
+        .sort((a, b) => (b.saleDate?.toMillis?.() || 0) - (a.saleDate?.toMillis?.() || 0))
+        .map(s => {
+          const dateStr = s.saleDate?.toDate ? s.saleDate.toDate().toLocaleString('es-MX') : '';
+          const itemNames = (s.items || []).map(i => `${i.name} × ${i.qty}`).join(', ');
+          return `
+            <div class="order-card">
+              <div class="order-header">
+                <span class="order-id">Pedido #${s.orderId}</span>
+                <span class="order-status ${s.paid ? 'status-delivered' : 'status-way'}">${s.paid ? '✅ Pagado' : '⏳ Pendiente'}</span>
+              </div>
+              ${itemNames ? `<div style="font-size:13px;margin-bottom:8px;color:var(--muted)">${itemNames}</div>` : ''}
+              <div class="summary-row" style="font-size:13px"><span>Venta:</span><span>${money(s.gross)}</span></div>
+              <div class="summary-row" style="font-size:13px;color:var(--accent)"><span>Comisión (16%):</span><span>-${money(s.commission)}</span></div>
+              <div class="summary-row" style="font-size:13px;font-weight:700"><span>Recibes:</span><span>${money(s.net)}</span></div>
+              ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">${dateStr}</div>` : ''}
+            </div>
+          `;
+        }).join('')
+    : '<div class="empty" style="padding:30px 20px"><div class="empty-icon">📊</div><h3>Sin ventas aún</h3><p>Tus ventas aparecerán aquí</p></div>';
+
+  const paymentsHtml = paymentsCache.length
+    ? [...paymentsCache]
+        .sort((a, b) => (b.date?.toMillis?.() || 0) - (a.date?.toMillis?.() || 0))
+        .map(p => {
+          const dateStr = p.date?.toDate ? p.date.toDate().toLocaleString('es-MX') : '';
+          return `
+            <div class="order-card">
+              <div class="order-header">
+                <span class="order-id">Pago aplicado</span>
+                <span class="order-status status-delivered">✅ Aplicado</span>
+              </div>
+              <div style="font-size:20px;font-weight:800;color:var(--primary)">${money(p.amount)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px">${p.method || 'Transferencia'}</div>
+              ${p.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${p.note}</div>` : ''}
+              ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${dateStr}</div>` : ''}
+            </div>
+          `;
+        }).join('')
+    : '';
+
+  container.innerHTML = `
+    <!-- Tarjeta de balance -->
+    <div style="background:linear-gradient(135deg, var(--primary), var(--primary-dark));color:white;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)">
+      <div style="font-size:13px;opacity:.85;margin-bottom:4px">Comisión pendiente de pago (16%)</div>
+      <div style="font-size:32px;font-weight:800;margin-bottom:4px">${money(pending)}</div>
+      ${dueInfo}
+      ${pending > 0 ? `
+        <div style="background:rgba(255,255,255,.15);border-radius:10px;padding:12px;margin-top:14px;font-size:12px;line-height:1.6">
+          <div style="font-weight:700;margin-bottom:4px">🏦 Cuenta Bancomer</div>
+          <div style="font-family:monospace;font-size:14px;letter-spacing:1px;font-weight:700;text-align:center;background:rgba(0,0,0,.15);padding:8px;border-radius:6px;margin:6px 0">${BANCOMER_ACCOUNT}</div>
+          <div style="opacity:.85">Deposita o transfiere antes de la fecha límite para evitar el bloqueo.</div>
+        </div>
+        <button class="btn" style="background:${blocked ? 'white' : 'rgba(255,255,255,.2)'};color:${blocked ? 'var(--primary)' : 'white'};margin-top:14px;padding:12px;font-size:14px" onclick="window.markAsPaid()">
+          ${blocked ? '✅ Ya pagué — desbloquear (demo)' : '💳 Marcar como pagado (demo)'}
+        </button>
+      ` : `<div style="font-size:13px;opacity:.9;margin-top:10px">🎉 No tienes pagos pendientes</div>`}
+    </div>
+
+    <!-- Estadísticas -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+      <div style="background:white;border-radius:12px;padding:14px;text-align:center;box-shadow:var(--shadow)">
+        <div style="font-size:20px;font-weight:800;color:var(--primary)">${money(totalSales)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">Total vendido</div>
+      </div>
+      <div style="background:white;border-radius:12px;padding:14px;text-align:center;box-shadow:var(--shadow)">
+        <div style="font-size:20px;font-weight:800;color:var(--accent)">${money(totalCommission)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">Comisión acumulada</div>
+      </div>
+    </div>
+
+    <!-- Historial de ventas -->
+    <h3 style="font-size:15px;font-weight:700;margin:16px 0 8px">📊 Historial de ventas</h3>
+    ${salesHtml}
+
+    ${paymentsHtml ? `<h3 style="font-size:15px;font-weight:700;margin:16px 0 8px">💳 Historial de pagos</h3>${paymentsHtml}` : ''}
+  `;
+}
+
+async function markAsPaid() {
+  if (!confirm('¿Marcar todos tus adeudos como pagados? (Demo)')) return;
+  if (!fb || !currentUser) return;
+  try {
+    showLoader('Registrando pago...');
+    const amount = sellerStatus?.pendingBalance || 0;
+
+    // 1. Registro del pago
+    await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'payments'), {
+      amount: amount,
+      date: fb.serverTimestamp(),
+      method: 'Transferencia Bancomer',
+      note: 'Pago de comisiones pendientes',
+    });
+
+    // 2. Marcar ventas como pagadas
+    for (const s of salesCache) {
+      if (!s.paid) {
+        try {
+          await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sales', s.id), { paid: true });
+        } catch (e) { console.warn(e); }
+      }
+    }
+
+    // 3. Reset del estado
+    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), {
+      pendingBalance: 0,
+      paymentDueDate: null,
+      lastPaymentAt: fb.serverTimestamp(),
+    }, { merge: true });
+
+    hideLoader();
+    showToast('✅ Pago registrado — cuenta desbloqueada');
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+}
+
 /* ============ PUBLICAR ============ */
 let pubPhotoData = null;
 async function previewPhoto(input) {
@@ -1901,6 +2364,21 @@ async function previewPhoto(input) {
 async function publishProduct(e) {
   e.preventDefault();
   if (!fb || !currentUser) return;
+
+  // Guardia adicional: verificar términos y bloqueo
+  if (!sellerStatus?.termsAccepted) {
+    showToast('⚠️ Debes aceptar los acuerdos primero');
+    closeScreen('screen-publish');
+    showTermsModal();
+    return;
+  }
+  if (isSellerBlocked()) {
+    showToast('🔒 Cuenta bloqueada para vender');
+    closeScreen('screen-publish');
+    showBlockedModal();
+    return;
+  }
+
   showLoader('Publicando producto...');
   try {
     let photoUrl = '';
@@ -1994,7 +2472,7 @@ function updateProfileUI() {
   else avatarEl.textContent = (userProfile.name || 'U').charAt(0).toUpperCase();
   $('stat-purchases').textContent = ordersCache.length;
   $('stat-favs').textContent = favsCache.length;
-  $('stat-sales').textContent = 0;
+  $('stat-sales').textContent = salesCache.length;
   renderDrawer();
 }
 
@@ -2120,7 +2598,6 @@ function getItemVisual(item) {
   return item.emoji || '📦';
 }
 
-/* ============ LISTA DE LA COLA (AHORA CON BOTÓN VER PEDIDO) ============ */
 function renderMessages() {
   const container = $('messages-body');
   if (!container) return;
@@ -2202,7 +2679,7 @@ function renderMessages() {
   }).join('');
 }
 
-/* ============ PANTALLA COMPLETA DE DETALLE DEL PEDIDO ============ */
+/* ============ DETALLE DEL PEDIDO (PANTALLA COMPLETA) ============ */
 function openDeliveryDetail(msgId) {
   currentDeliveryMsgId = msgId;
   renderDeliveryDetail(msgId);
@@ -2232,9 +2709,7 @@ function renderDeliveryDetail(msgId) {
     : '';
 
   const heroItem = items[0];
-  const heroVisual = heroItem
-    ? getItemVisual(heroItem)
-    : '📦';
+  const heroVisual = heroItem ? getItemVisual(heroItem) : '📦';
 
   const itemsHtml = items.map(i => {
     const visual = getItemVisual(i);
@@ -2365,6 +2840,10 @@ async function sendOrderOnWay(msgId) {
       deliveredAt: fb.serverTimestamp(),
       onWaySentAt: fb.serverTimestamp()
     });
+
+    // NUEVO: registrar venta y comisión 16%
+    try { await recordSale(active); } catch (e) { console.warn('recordSale:', e); }
+
     showToast('✅ Pedido entregado — siguiente desbloqueado');
   } catch(e) {
     console.warn(e);
@@ -2513,6 +2992,9 @@ function openScreen(id) {
   if (id === 'screen-delivery-detail' && currentDeliveryMsgId) {
     renderDeliveryDetail(currentDeliveryMsgId);
   }
+  if (id === 'screen-seller') {
+    renderSellerDashboard();
+  }
   if (id === 'screen-editprofile') {
     $('edit-name').value = userProfile.name || '';
     $('edit-phone').value = userProfile.phone || '';
@@ -2533,10 +3015,7 @@ function openScreen(id) {
 function closeScreen(id) {
   $(id).classList.remove('open');
   if (!document.querySelector('.screen.open')) document.body.style.overflow = '';
-  if (id === 'screen-messages') {
-    // Al volver a la cola, refrescar por si cambió el estado
-    renderMessages();
-  }
+  if (id === 'screen-messages') renderMessages();
 }
 function closeAllScreens() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('open'));
@@ -2588,6 +3067,16 @@ window.drawerGo = drawerGo;
 window.drawerLogout = drawerLogout;
 window.sendOrderOnWay = sendOrderOnWay;
 window.openDeliveryDetail = openDeliveryDetail;
+/* NUEVOS EXPORTS */
+window.tryPublish = tryPublish;
+window.showTermsModal = showTermsModal;
+window.hideTermsModal = hideTermsModal;
+window.acceptTerms = acceptTerms;
+window.showBlockedModal = showBlockedModal;
+window.hideBlockedModal = hideBlockedModal;
+window.goToSellerDashboard = goToSellerDashboard;
+window.renderSellerDashboard = renderSellerDashboard;
+window.markAsPaid = markAsPaid;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
