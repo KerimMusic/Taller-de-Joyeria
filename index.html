@@ -682,10 +682,20 @@
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-mypubs')">←</button><h2>Mis publicaciones</h2></div>
     <div class="screen-body" id="mypubs-body"></div>
   </div>
+
+  <!-- ===== EDITAR PERFIL (AHORA CON FOTO) ===== -->
   <div class="screen" id="screen-editprofile">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-editprofile')">←</button><h2>Editar perfil</h2></div>
     <div class="screen-body">
       <form onsubmit="window.saveProfile(event)">
+        <div style="text-align:center;margin-bottom:20px">
+          <div class="photo-avatar" id="edit-photo-avatar" style="margin:0 auto" onclick="document.getElementById('edit-photo-input').click()">
+            <img id="edit-photo-img" style="display:none">
+            <span id="edit-photo-placeholder">👤</span>
+            <input type="file" id="edit-photo-input" accept="image/*" style="display:none" onchange="window.handleEditPhoto(event)">
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px">Toca para cambiar tu foto</p>
+        </div>
         <div class="form-group"><label>Nombre completo</label><input id="edit-name" placeholder="Tu nombre"></div>
         <div class="form-group"><label>Teléfono</label><input id="edit-phone" type="tel" placeholder="5512345678"></div>
         <div class="form-group"><label>Correo</label><input id="edit-email" type="email" disabled></div>
@@ -693,6 +703,7 @@
       </form>
     </div>
   </div>
+
   <div class="screen" id="screen-notif">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-notif')">←</button><h2>Notificaciones</h2></div>
     <div class="screen-body" id="notif-body"></div>
@@ -783,6 +794,9 @@ let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null
 let isFinishingOnb = false;
 let productsLoaded = false;
 
+/* Orden aleatorio ESTABLE por producto (no cambia mientras el usuario busca) */
+let productRandomOrder = {};
+
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
 
@@ -803,7 +817,8 @@ function addNotif(message) {
 /* ============ PRODUCTOS DE EJEMPLO (ELIMINADOS) ============ */
 /* Ya NO se siembran productos de demostración en la base de datos.
    Además, se eliminan los documentos de ejemplo que pudieran existir
-   de una ejecución anterior. Nada se muestra hasta que el usuario publique. */
+   de una ejecución anterior. Nada se muestra hasta que existan productos
+   reales publicados por usuarios. */
 const LEGACY_SEED_IDS = ['p1','p2','p3','p4','p5','p6','p7','p8'];
 
 async function cleanupLegacySeedProducts() {
@@ -1268,7 +1283,7 @@ function renderHome() {
     $('products').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto;border-color:var(--border);border-top-color:var(--primary)"></div></div>`;
     return;
   }
-  // NO se muestra nada hasta que el usuario publique un producto
+  // Si no hay productos en la base de datos, mostrar estado vacío
   if (!productsCache.length) {
     $('products').innerHTML = `<div class="empty" style="grid-column:1/-1">
       <div class="empty-icon">📦</div><h3>Aún no hay productos</h3>
@@ -1279,8 +1294,6 @@ function renderHome() {
   const q = ($('search-input').value || '').toLowerCase().trim();
   const filtered = productsCache.filter(p => {
     if (p.paused) return false;
-    // Solo se muestran productos publicados desde la app por el usuario
-    if (!currentUser || p.sellerId !== currentUser.uid) return false;
     if (currentCategory !== 'Todas' && p.cat !== currentCategory) return false;
     if (q && !(p.name.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q) || (p.cat||'').toLowerCase().includes(q))) return false;
     return true;
@@ -1292,7 +1305,17 @@ function renderHome() {
     </div>`;
     return;
   }
-  $('products').innerHTML = filtered.map(p => {
+
+  // Asignar orden aleatorio ESTABLE a cada producto (para que no cambie al buscar)
+  filtered.forEach(p => {
+    if (productRandomOrder[p.id] === undefined) {
+      productRandomOrder[p.id] = Math.random();
+    }
+  });
+  // Ordenar por el valor aleatorio para que aparezcan en orden aleatorio
+  const ordered = [...filtered].sort((a, b) => productRandomOrder[a.id] - productRandomOrder[b.id]);
+
+  $('products').innerHTML = ordered.map(p => {
     const isFav = favsCache.some(f => f.id === p.id);
     const img = p.photo
       ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
@@ -1868,16 +1891,55 @@ function renderProfilePubs() {
   }).join('');
 }
 
+/* ============ EDITAR PERFIL (AHORA CON FOTO) ============ */
+let editPhotoData = null;
+
+async function handleEditPhoto(e) {
+  const file = e.target.files[0]; if (!file) return;
+  showToast('Procesando foto...');
+  editPhotoData = await compressImage(file, 400, 0.75);
+  if (editPhotoData) {
+    const img = $('edit-photo-img');
+    img.src = editPhotoData.dataUrl; img.style.display = 'block';
+    $('edit-photo-placeholder').style.display = 'none';
+  }
+}
+
 async function saveProfile(e) {
   e.preventDefault();
   if (!fb || !currentUser) return;
-  const name = $('edit-name').value.trim();
-  const phone = $('edit-phone').value.trim();
-  await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), { name, phone }, { merge: true });
-  userProfile.name = name; userProfile.phone = phone;
-  updateProfileUI();
-  showToast('✅ Perfil actualizado');
-  closeScreen('screen-editprofile');
+  showLoader('Guardando cambios...');
+  try {
+    let photoUrl = userProfile.photo || '';
+    if (editPhotoData) {
+      try {
+        $('loader-text').textContent = 'Subiendo foto...';
+        photoUrl = await uploadBlobWithTimeout(`users/${currentUser.uid}/profile.jpg`, editPhotoData.blob, 7000, (p) => {
+          $('loader-text').textContent = `Subiendo foto... ${p}%`;
+        });
+      } catch (err) {
+        console.warn('Fallback a DataURL en foto perfil:', err.message);
+        photoUrl = editPhotoData.dataUrl;
+      }
+    }
+    const name = $('edit-name').value.trim();
+    const phone = $('edit-phone').value.trim();
+    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), {
+      name, phone, photo: photoUrl
+    }, { merge: true });
+    userProfile.name = name;
+    userProfile.phone = phone;
+    userProfile.photo = photoUrl;
+    editPhotoData = null;
+    hideLoader();
+    updateProfileUI();
+    showToast('✅ Perfil actualizado');
+    closeScreen('screen-editprofile');
+  } catch (err) {
+    hideLoader();
+    console.error(err);
+    showToast('❌ Error: ' + err.message);
+  }
 }
 
 /* ============ NOTIFICACIONES ============ */
@@ -2017,6 +2079,17 @@ function openScreen(id) {
     $('edit-name').value = userProfile.name || '';
     $('edit-phone').value = userProfile.phone || '';
     $('edit-email').value = userProfile.email || '';
+    // Inicializar foto de perfil en el editor
+    editPhotoData = null;
+    const img = $('edit-photo-img');
+    const ph = $('edit-photo-placeholder');
+    if (userProfile.photo) {
+      img.src = userProfile.photo; img.style.display = 'block';
+      ph.style.display = 'none';
+    } else {
+      img.style.display = 'none'; img.src = '';
+      ph.style.display = 'block';
+    }
   }
   if (id === 'screen-profile') { updateProfileUI(); renderProfilePubs(); }
 }
@@ -2062,6 +2135,7 @@ window.previewPhoto = previewPhoto;
 window.publishProduct = publishProduct;
 window.togglePause = togglePause;
 window.deletePub = deletePub;
+window.handleEditPhoto = handleEditPhoto;
 window.saveProfile = saveProfile;
 window.openScreen = openScreen;
 window.closeScreen = closeScreen;
