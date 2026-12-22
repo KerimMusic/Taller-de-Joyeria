@@ -433,9 +433,9 @@
   }
   .queue-banner .q-ico { font-size: 20px; flex-shrink: 0; }
   .queue-banner strong { color: #1e3a8a; }
-  .delivery-card-blocked { opacity: .6; }
+  .delivery-card-blocked { opacity: .72; }
   .delivery-card-active { border: 2px solid var(--primary); }
-  .delivery-card-done { opacity: .75; }
+  .delivery-card-done { opacity: .8; }
   .delivery-lock-note {
     background: #fef3c7; border-radius: 10px; padding: 10px;
     font-size: 12px; color: #92400e; text-align: center;
@@ -446,6 +446,28 @@
     font-size: 12px; color: #065f46; text-align: center;
     font-weight: 700; margin-top: 8px;
   }
+
+  /* ===== DETALLE DE PEDIDO (PANTALLA COMPLETA) ===== */
+  .delivery-detail-img {
+    width: 100%; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(135deg, #eef2f7, #dde5ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px; color: #9ca3af; margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .delivery-detail-img img { width: 100%; height: 100%; object-fit: cover; }
+  .delivery-product-row {
+    display: flex; gap: 12px; padding: 12px;
+    background: white; border-radius: 12px; margin-bottom: 10px;
+    box-shadow: var(--shadow); align-items: center;
+  }
+  .delivery-product-thumb {
+    width: 72px; height: 72px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #eef2f7, #dde5ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; overflow: hidden;
+  }
+  .delivery-product-thumb img { width: 100%; height: 100%; object-fit: cover; }
 </style>
 </head>
 <body>
@@ -737,6 +759,12 @@
     <div class="screen-body" id="messages-body"></div>
   </div>
 
+  <!-- ===== NUEVO: PANTALLA COMPLETA DE DETALLE DEL PEDIDO ===== -->
+  <div class="screen" id="screen-delivery-detail">
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-delivery-detail')">←</button><h2>Detalle del pedido</h2></div>
+    <div class="screen-body" id="delivery-detail-body"></div>
+  </div>
+
   <!-- ===== MENÚ HAMBURGUESA (OPCIONES DEL PERFIL) ===== -->
   <div class="drawer-overlay" id="drawer-overlay" onclick="window.closeDrawer()"></div>
   <aside class="drawer" id="drawer">
@@ -823,8 +851,9 @@ let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null
 let isFinishingOnb = false;
 let productsLoaded = false;
 let messagesLoaded = false;
+let currentDeliveryMsgId = null;
 
-/* Orden aleatorio ESTABLE por producto (no cambia mientras el usuario busca) */
+/* Orden aleatorio ESTABLE por producto */
 let productRandomOrder = {};
 
 const $ = id => document.getElementById(id);
@@ -966,6 +995,7 @@ function logout() {
     $('app').style.display = 'none';
     $('login-screen').classList.remove('hidden');
     messagesCache = [];
+    currentDeliveryMsgId = null;
     updateMessagesBadge();
     showToast('Sesión cerrada');
   });
@@ -1230,6 +1260,9 @@ async function enterApp() {
     productsLoaded = true;
     renderHome();
     if ($('screen-profile').classList.contains('open')) renderProfilePubs();
+    if ($('screen-delivery-detail').classList.contains('open') && currentDeliveryMsgId) {
+      renderDeliveryDetail(currentDeliveryMsgId);
+    }
   }, err => { productsLoaded = true; console.warn('Products snapshot:', err); });
 
   if (unsubCart) unsubCart();
@@ -1253,13 +1286,15 @@ async function enterApp() {
     if ($('screen-orders').classList.contains('open')) renderOrders();
   }, err => console.warn('Orders snapshot:', err));
 
-  // Suscripción a pedidos por entregar (antes "messages")
   if (unsubMessages) unsubMessages();
   unsubMessages = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'messages'), snap => {
     messagesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     messagesLoaded = true;
     updateMessagesBadge();
     if ($('screen-messages').classList.contains('open')) renderMessages();
+    if ($('screen-delivery-detail').classList.contains('open') && currentDeliveryMsgId) {
+      renderDeliveryDetail(currentDeliveryMsgId);
+    }
   }, err => { messagesLoaded = true; console.warn('Messages snapshot:', err); });
 
   renderCategories();
@@ -1591,6 +1626,10 @@ async function confirmOrder(addr) {
         price: i.product.price,
         qty: i.qty,
         emoji: i.product.emoji || '📦',
+        photo: i.product.photo || '',
+        desc: i.product.desc || '',
+        cat: i.product.cat || '',
+        cond: i.product.cond || 'new',
         sellerId: i.product.sellerId || '',
         seller: i.product.seller || ''
       })),
@@ -1647,7 +1686,19 @@ async function notifySellers(order) {
         buyerName: order.buyerName || '',
         buyerPhone: order.buyerPhone || '',
         buyerEmail: order.buyerEmail || '',
-        items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+        items: sellerItems.map(i => ({
+          productId: i.productId || '',
+          name: i.name,
+          qty: i.qty,
+          price: i.price,
+          photo: i.photo || '',
+          emoji: i.emoji || '📦',
+          desc: i.desc || '',
+          cat: i.cat || '',
+          cond: i.cond || 'new'
+        })),
+        address: order.address || null,
+        subtotal: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
         read: false,
         delivered: false,
@@ -2055,6 +2106,21 @@ function updateMessagesBadge() {
   }
 }
 
+function getItemVisual(item) {
+  if (item.photo) {
+    return `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+  if (item.productId) {
+    const prod = productsCache.find(p => p.id === item.productId);
+    if (prod?.photo) {
+      return `<img src="${prod.photo}" style="width:100%;height:100%;object-fit:cover">`;
+    }
+    return prod?.emoji || item.emoji || '📦';
+  }
+  return item.emoji || '📦';
+}
+
+/* ============ LISTA DE LA COLA (AHORA CON BOTÓN VER PEDIDO) ============ */
 function renderMessages() {
   const container = $('messages-body');
   if (!container) return;
@@ -2083,7 +2149,7 @@ function renderMessages() {
          <span class="q-ico">📋</span>
          <div>
            <strong>Cola de entregas:</strong> tienes <strong>${pendingCount}</strong> pedido${pendingCount === 1 ? '' : 's'} pendiente${pendingCount === 1 ? '' : 's'}${doneCount > 0 ? ` y <strong>${doneCount}</strong> ya entregado${doneCount === 1 ? '' : 's'}` : ''}.
-           Debes completar el pedido activo antes de poder atender el siguiente.
+           Abre el pedido activo para avisar al comprador antes de continuar con el siguiente.
          </div>
        </div>`
     : `<div class="queue-banner" style="background:#d1fae5;color:#065f46">
@@ -2098,17 +2164,12 @@ function renderMessages() {
     const isActive = m.id === activeId;
     const isBlocked = !done && !isActive;
     const items = m.items || [];
-    const productsHtml = items.map(i =>
-      `<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
-         <span>• ${i.name} × ${i.qty}</span>
-         <span style="color:var(--muted)">${money(i.price * i.qty)}</span>
-       </div>`
-    ).join('');
-    const buyerPhoneNorm = normalizeWhatsAppNumber(m.buyerPhone);
+    const firstItem = items[0];
+    const extraCount = items.length - 1;
+    const summaryProduct = firstItem
+      ? `${firstItem.name} × ${firstItem.qty}${extraCount > 0 ? ` (+${extraCount} más)` : ''}`
+      : 'Productos';
     const dateStr = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString('es-MX') : '';
-    const doneStr = (m.deliveredAt || m.onWaySentAt)?.toDate
-      ? (m.deliveredAt || m.onWaySentAt).toDate().toLocaleString('es-MX')
-      : '';
     const cardClass = done ? 'delivery-card-done' : isActive ? 'delivery-card-active' : 'delivery-card-blocked';
     const statusBadge = done
       ? `<span class="order-status status-delivered">✅ ENTREGADO</span>`
@@ -2120,37 +2181,146 @@ function renderMessages() {
       : isActive
         ? `#${idx + 1} de ${total} · Siguiente en cola`
         : `#${idx + 1} de ${total} · Bloqueado`;
+
     return `
       <div class="order-card ${cardClass}">
         <div class="order-header">
           <span class="order-id">${queueLabel}</span>
           ${statusBadge}
         </div>
-        <div style="margin-bottom:10px">${productsHtml}</div>
-        <div style="background:#f0f2f5;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.7">
-          <div><strong>👤 ${m.buyerName || 'Comprador'}</strong></div>
-          ${m.buyerPhone ? `<div>📱 ${m.buyerPhone}</div>` : '<div style="color:var(--accent);font-size:12px">⚠️ Sin teléfono registrado</div>'}
-          ${m.buyerEmail ? `<div>📧 ${m.buyerEmail}</div>` : ''}
-        </div>
-        <div style="font-size:16px;font-weight:800;color:var(--primary);margin-bottom:10px">Total: ${money(m.total)}</div>
-        ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Pedido recibido: ${dateStr}</div>` : ''}
-        ${done && doneStr ? `<div style="font-size:11px;color:var(--success);font-weight:700;margin-bottom:10px">✅ Entregado: ${doneStr}</div>` : ''}
-        ${isActive ? `
-          <button class="btn btn-primary" style="padding:12px;font-size:14px" onclick="window.sendOrderOnWay('${m.id}')">
-            🛵 PEDIDO POR LLEGAR
-          </button>
-        ` : isBlocked ? `
-          <div class="delivery-lock-note">
-            🔒 Bloqueado — completa el pedido activo primero
-          </div>
-        ` : `
-          <div class="delivery-done-note">
-            ✅ Pedido ya entregado
-          </div>
-        `}
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">${summaryProduct}</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">👤 ${m.buyerName || 'Comprador'}</div>
+        <div style="font-size:17px;font-weight:800;color:var(--primary);margin-bottom:6px">Total: ${money(m.total)}</div>
+        ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">Recibido: ${dateStr}</div>` : ''}
+        ${done ? `<div class="delivery-done-note" style="margin-bottom:8px">✅ Pedido ya entregado</div>` : ''}
+        ${isBlocked ? `<div class="delivery-lock-note" style="margin-bottom:8px">🔒 Bloqueado — completa el pedido activo primero</div>` : ''}
+        <button class="btn ${isActive ? 'btn-primary' : 'btn-outline'}" style="padding:12px;font-size:14px" onclick="window.openDeliveryDetail('${m.id}')">
+          👁️ Ver pedido
+        </button>
       </div>
     `;
   }).join('');
+}
+
+/* ============ PANTALLA COMPLETA DE DETALLE DEL PEDIDO ============ */
+function openDeliveryDetail(msgId) {
+  currentDeliveryMsgId = msgId;
+  renderDeliveryDetail(msgId);
+  openScreen('screen-delivery-detail');
+}
+
+function renderDeliveryDetail(msgId) {
+  const container = $('delivery-detail-body');
+  if (!container) return;
+
+  const msg = messagesCache.find(m => m.id === msgId);
+  if (!msg) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><h3>Pedido no encontrado</h3></div>`;
+    return;
+  }
+
+  const sorted = sortDeliveriesFIFO(messagesCache);
+  const active = sorted.find(m => !isDeliveryDone(m));
+  const activeId = active?.id || null;
+  const done = isDeliveryDone(msg);
+  const isActive = msg.id === activeId;
+  const isBlocked = !done && !isActive;
+  const items = msg.items || [];
+  const dateStr = msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleString('es-MX') : '';
+  const doneStr = (msg.deliveredAt || msg.onWaySentAt)?.toDate
+    ? (msg.deliveredAt || msg.onWaySentAt).toDate().toLocaleString('es-MX')
+    : '';
+
+  const heroItem = items[0];
+  const heroVisual = heroItem
+    ? getItemVisual(heroItem)
+    : '📦';
+
+  const itemsHtml = items.map(i => {
+    const visual = getItemVisual(i);
+    const subtotal = i.price * i.qty;
+    return `
+      <div class="delivery-product-row">
+        <div class="delivery-product-thumb">${visual}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:15px;line-height:1.3">${i.name}</div>
+          ${i.desc ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4">${i.desc}</div>` : ''}
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">Cantidad: <strong>${i.qty}</strong> · Precio: <strong>${money(i.price)}</strong></div>
+        </div>
+        <div style="font-weight:800;color:var(--primary);font-size:15px;white-space:nowrap">${money(subtotal)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const addr = msg.address || null;
+  const addressHtml = addr
+    ? `<div style="background:white;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)">
+         <div style="font-size:13px;font-weight:700;margin-bottom:6px">📍 Dirección de entrega</div>
+         <div style="font-size:13px;color:var(--muted);line-height:1.6">
+           ${addr.recipient ? `<div><strong>Recibe:</strong> ${addr.recipient}</div>` : ''}
+           ${addr.phone ? `<div><strong>Teléfono:</strong> ${addr.phone}</div>` : ''}
+           <div>${addr.street || ''} ${addr.ext || ''}${addr.int ? ` Int. ${addr.int}` : ''}, ${addr.colony || ''}</div>
+           <div>${addr.muni || ''}, ${addr.state || ''}${addr.cp ? `, CP ${addr.cp}` : ''}</div>
+           ${addr.ref ? `<div><strong>Referencias:</strong> ${addr.ref}</div>` : ''}
+         </div>
+       </div>`
+    : '';
+
+  const statusBadge = done
+    ? `<span class="order-status status-delivered">✅ ENTREGADO</span>`
+    : isActive
+      ? `<span class="order-status status-way">🟢 ACTIVO</span>`
+      : `<span class="order-status status-received">⏳ EN ESPERA</span>`;
+
+  const actionHtml = isActive
+    ? `<div class="screen-footer" style="position:static;margin:0 -16px -16px;border-top:1px solid var(--border);background:white;padding:16px">
+         <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
+           🛵 AVISAR QUE YA VA LLEGAR
+         </button>
+       </div>`
+    : isBlocked
+      ? `<div class="delivery-lock-note" style="margin-top:14px;padding:14px;font-size:13px">
+           🔒 Este pedido está en espera. Debes completar el pedido activo antes de poder avisar a este comprador.
+         </div>`
+      : `<div class="delivery-done-note" style="margin-top:14px;padding:14px;font-size:13px">
+           ✅ Este pedido ya fue avisado / entregado${doneStr ? ` el ${doneStr}` : ''}.
+         </div>`;
+
+  container.innerHTML = `
+    <div class="delivery-detail-img">${heroVisual}</div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div>
+        <div style="font-size:12px;color:var(--muted)">Pedido</div>
+        <div style="font-size:16px;font-weight:800">#${msg.orderId}</div>
+      </div>
+      ${statusBadge}
+    </div>
+
+    <h3 style="font-size:15px;font-weight:700;margin-bottom:8px">🛒 Productos</h3>
+    ${itemsHtml}
+
+    <h3 style="font-size:15px;font-weight:700;margin:16px 0 8px">👤 Comprador</h3>
+    <div style="background:white;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">${msg.buyerName || 'Comprador'}</div>
+      ${msg.buyerPhone
+        ? `<div style="font-size:13px;color:var(--muted);margin-bottom:4px">📱 WhatsApp: <strong>${msg.buyerPhone}</strong></div>`
+        : `<div style="font-size:13px;color:var(--accent);margin-bottom:4px">⚠️ Sin teléfono registrado en su perfil</div>`}
+      ${msg.buyerEmail ? `<div style="font-size:13px;color:var(--muted)">📧 ${msg.buyerEmail}</div>` : ''}
+    </div>
+
+    ${addressHtml}
+
+    <div class="summary" style="margin-bottom:14px">
+      <div class="summary-row"><span>Subtotal</span><span>${money(msg.subtotal || msg.total)}</span></div>
+      <div class="summary-row total"><span>Total a cobrar</span><span>${money(msg.total)}</span></div>
+    </div>
+
+    ${dateStr ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📅 Pedido recibido: ${dateStr}</div>` : ''}
+    ${done && doneStr ? `<div style="font-size:12px;color:var(--success);font-weight:700;margin-bottom:6px">✅ Entregado: ${doneStr}</div>` : ''}
+
+    ${actionHtml}
+  `;
 }
 
 async function markMessagesRead() {
@@ -2166,7 +2336,6 @@ async function markMessagesRead() {
 async function sendOrderOnWay(msgId) {
   if (!fb || !currentUser) return;
 
-  // Verificar que sea el pedido activo
   const active = getActiveDelivery();
   if (!active) {
     showToast('No hay pedidos activos');
@@ -2341,6 +2510,9 @@ function openScreen(id) {
     renderMessages();
     markMessagesRead();
   }
+  if (id === 'screen-delivery-detail' && currentDeliveryMsgId) {
+    renderDeliveryDetail(currentDeliveryMsgId);
+  }
   if (id === 'screen-editprofile') {
     $('edit-name').value = userProfile.name || '';
     $('edit-phone').value = userProfile.phone || '';
@@ -2361,6 +2533,10 @@ function openScreen(id) {
 function closeScreen(id) {
   $(id).classList.remove('open');
   if (!document.querySelector('.screen.open')) document.body.style.overflow = '';
+  if (id === 'screen-messages') {
+    // Al volver a la cola, refrescar por si cambió el estado
+    renderMessages();
+  }
 }
 function closeAllScreens() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('open'));
@@ -2411,6 +2587,7 @@ window.closeDrawer = closeDrawer;
 window.drawerGo = drawerGo;
 window.drawerLogout = drawerLogout;
 window.sendOrderOnWay = sendOrderOnWay;
+window.openDeliveryDetail = openDeliveryDetail;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
