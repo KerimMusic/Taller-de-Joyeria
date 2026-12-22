@@ -374,6 +374,26 @@
     border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* CARRUSEL DE PUBLICACIONES EN EL PERFIL */
+  #profile-pubs::-webkit-scrollbar { display: none; }
+  .profile-pub-card {
+    min-width: 140px; max-width: 140px; flex-shrink: 0;
+    background: white; border-radius: 12px; overflow: hidden;
+    box-shadow: var(--shadow); cursor: pointer; transition: .2s;
+  }
+  .profile-pub-card:active { transform: scale(.97); }
+  .profile-pub-img {
+    aspect-ratio: 1; background: linear-gradient(135deg, #eef2f7, #dde5ee);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: #9ca3af; overflow: hidden;
+  }
+  .profile-pub-body { padding: 8px; }
+  .profile-pub-name {
+    font-size: 12px; font-weight: 600; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .profile-pub-price { font-size: 13px; font-weight: 800; color: var(--primary); margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -605,6 +625,16 @@
       <div class="stat"><div class="stat-val" id="stat-sales">0</div><div class="stat-lbl">Ventas</div></div>
       <div class="stat"><div class="stat-val" id="stat-favs">0</div><div class="stat-lbl">Favoritos</div></div>
     </div>
+
+    <!-- CARRUSEL DE PUBLICACIONES DEL PROPIETARIO -->
+    <div style="padding:0 16px 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="font-size:15px;font-weight:700">🏷️ Mis publicaciones</h3>
+        <button onclick="window.openScreen('screen-mypubs')" style="font-size:12px;color:var(--primary);font-weight:600;background:none;border:none;cursor:pointer">Ver todas ›</button>
+      </div>
+      <div id="profile-pubs" style="display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch"></div>
+    </div>
+
     <div style="padding:0 16px 16px">
       <div class="menu-list">
         <button class="menu-item" onclick="window.openScreen('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
@@ -1102,6 +1132,7 @@ async function enterApp() {
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
     productsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderHome();
+    if ($('screen-profile').classList.contains('open')) renderProfilePubs();
   }, err => console.warn('Products snapshot:', err));
 
   if (unsubCart) unsubCart();
@@ -1750,6 +1781,34 @@ function updateProfileUI() {
   $('stat-favs').textContent = favsCache.length;
   $('stat-sales').textContent = 0;
 }
+
+/* ============ PUBLICACIONES EN EL PERFIL (CARRUSEL) ============ */
+function renderProfilePubs() {
+  const container = $('profile-pubs');
+  if (!container) return;
+  const myProducts = productsCache.filter(p => p.sellerId === currentUser?.uid);
+
+  if (!myProducts.length) {
+    container.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0;white-space:nowrap">Aún no has publicado productos</div>`;
+    return;
+  }
+
+  container.innerHTML = myProducts.map(p => {
+    const img = p.photo
+      ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
+      : (p.emoji || '📦');
+    return `
+      <div class="profile-pub-card" onclick="window.openProduct('${p.id}')">
+        <div class="profile-pub-img">${img}</div>
+        <div class="profile-pub-body">
+          <div class="profile-pub-name">${p.name}</div>
+          <div class="profile-pub-price">${money(p.price)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 async function saveProfile(e) {
   e.preventDefault();
   if (!fb || !currentUser) return;
@@ -1871,7 +1930,7 @@ function openScreen(id) {
     $('edit-phone').value = userProfile.phone || '';
     $('edit-email').value = userProfile.email || '';
   }
-  if (id === 'screen-profile') updateProfileUI();
+  if (id === 'screen-profile') { updateProfileUI(); renderProfilePubs(); }
 }
 function closeScreen(id) {
   $(id).classList.remove('open');
@@ -1919,6 +1978,7 @@ window.saveProfile = saveProfile;
 window.openScreen = openScreen;
 window.closeScreen = closeScreen;
 window.setNav = setNav;
+window.renderProfilePubs = renderProfilePubs;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
