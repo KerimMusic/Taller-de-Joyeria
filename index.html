@@ -255,7 +255,7 @@
     width: 70px; height: 70px; border-radius: 10px;
     background: linear-gradient(135deg, #eef2f7, #dde5ee);
     display: flex; align-items: center; justify-content: center;
-    font-size: 32px; flex-shrink: 0;
+    font-size: 32px; flex-shrink: 0; overflow: hidden;
   }
   .cart-info { flex: 1; min-width: 0; }
   .cart-name {
@@ -389,21 +389,21 @@
     <div class="login-feature"><span class="ico">🛵</span><span>Entrega con seguimiento GPS</span></div>
   </div>
   <div id="google-btn-container">
-    <button class="google-login-btn" id="google-login-btn" onclick="signInWithGoogle()">
+    <button class="google-login-btn" id="google-login-btn" onclick="window.signInWithGoogle()">
       <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.4-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.5l6.2 5.2c-.4.4 6.6-4.8 6.6-14.7 0-1.3-.1-2.4-.4-3.5z"/></svg>
       Continuar con Google
     </button>
   </div>
   <p class="login-terms">
-    Al continuar aceptas nuestros <a href="#" onclick="showToast('Términos (demo)');return false">Términos</a>
-    y <a href="#" onclick="showToast('Privacidad (demo)');return false">Aviso de Privacidad</a>.
+    Al continuar aceptas nuestros <a href="#" onclick="window.showToast('Términos (demo)');return false">Términos</a>
+    y <a href="#" onclick="window.showToast('Privacidad (demo)');return false">Aviso de Privacidad</a>.
   </p>
 </div>
 
 <!-- ONBOARDING -->
 <div id="onboarding-screen">
   <div class="onboarding-header">
-    <button class="back-btn" onclick="onboardingBack()" id="onb-back-btn" style="display:none">←</button>
+    <button class="back-btn" onclick="window.onboardingBack()" id="onb-back-btn" style="display:none">←</button>
     <strong style="font-size:15px">Completa tu perfil</strong>
     <div class="onboarding-progress" id="onb-progress"></div>
   </div>
@@ -414,7 +414,7 @@
       <div class="photo-avatar" onclick="document.getElementById('onb-photo-input').click()">
         <img id="onb-photo-img" style="display:none">
         <span id="onb-photo-placeholder">👤</span>
-        <input type="file" id="onb-photo-input" accept="image/*" style="display:none" onchange="handleOnbPhoto(event)">
+        <input type="file" id="onb-photo-input" accept="image/*" style="display:none" onchange="window.handleOnbPhoto(event)">
       </div>
       <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:8px">Toca para subir una foto</p>
     </div>
@@ -454,7 +454,7 @@
         <div class="ico">📄</div>
         <div style="font-weight:600;font-size:14px">Sube tu INE (frente)</div>
         <div style="font-size:12px;color:var(--muted);margin-top:4px">JPG o PNG, máx. 5MB</div>
-        <input type="file" id="onb-ine-input" accept="image/*" onchange="handleOnbINE(event)">
+        <input type="file" id="onb-ine-input" accept="image/*" onchange="window.handleOnbINE(event)">
       </label>
       <div id="ine-preview" class="ine-preview" style="display:none">✅ INE cargada correctamente</div>
       <div class="privacy-note">
@@ -468,7 +468,7 @@
       <div style="background:white;border-radius:12px;padding:20px;text-align:center;box-shadow:var(--shadow)">
         <div style="font-size:48px;margin-bottom:12px">📍</div>
         <p style="font-size:14px;color:var(--muted);margin-bottom:16px">Solo la usaremos cuando sea necesario.</p>
-        <button type="button" class="btn btn-primary" onclick="requestOnbGPS()">📍 Activar ubicación</button>
+        <button type="button" class="btn btn-primary" onclick="window.requestOnbGPS()">📍 Activar ubicación</button>
         <div id="onb-gps-status" style="font-size:13px;color:var(--muted);margin-top:12px"></div>
       </div>
       <div class="privacy-note" style="margin-top:16px">
@@ -478,7 +478,7 @@
     </div>
   </div>
   <div class="onboarding-footer">
-    <button class="btn btn-primary" id="onb-next-btn" onclick="onboardingNext()">Continuar →</button>
+    <button class="btn btn-primary" id="onb-next-btn" onclick="window.onboardingNext()">Continuar →</button>
   </div>
 </div>
 
@@ -494,36 +494,36 @@
     <div class="header-top">
       <div class="logo"><div class="logo-icon">🇲🇽</div><span>Tienda Mexicana</span></div>
       <div class="header-actions">
-        <button class="icon-btn" onclick="openScreen('screen-notif')">🔔</button>
-        <button class="icon-btn" onclick="openCart()">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button>
+        <button class="icon-btn" onclick="window.openScreen('screen-notif')">🔔</button>
+        <button class="icon-btn" onclick="window.openCart()">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button>
       </div>
     </div>
-    <div class="search-wrap"><input id="search-input" placeholder="Buscar productos, categorías..." oninput="renderHome()"></div>
+    <div class="search-wrap"><input id="search-input" placeholder="Buscar productos, categorías..." oninput="window.renderHome()"></div>
   </header>
 
   <div class="categories" id="categories"></div>
   <div class="grid" id="products"></div>
 
   <nav class="bottom">
-    <button class="nav-btn active" onclick="setNav('home')" id="nav-home"><span class="nav-ico">🏠</span><span>Inicio</span></button>
-    <button class="nav-btn" onclick="openScreen('screen-publish')" id="nav-publish"><span class="nav-ico">➕</span><span>Publicar</span></button>
-    <button class="nav-btn" onclick="openScreen('screen-profile')" id="nav-profile"><span class="nav-ico">👤</span><span>Perfil</span></button>
+    <button class="nav-btn active" onclick="window.setNav('home')" id="nav-home"><span class="nav-ico">🏠</span><span>Inicio</span></button>
+    <button class="nav-btn" onclick="window.openScreen('screen-publish')" id="nav-publish"><span class="nav-ico">➕</span><span>Publicar</span></button>
+    <button class="nav-btn" onclick="window.openScreen('screen-profile')" id="nav-profile"><span class="nav-ico">👤</span><span>Perfil</span></button>
   </nav>
 
   <div class="screen" id="screen-product">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-product')">←</button><h2>Detalle del producto</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-product')">←</button><h2>Detalle del producto</h2></div>
     <div id="product-detail-body"></div>
   </div>
 
   <div class="screen" id="screen-cart">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-cart')">←</button><h2>Mi carrito</h2><button onclick="clearCart()" style="color:var(--accent);font-weight:600;font-size:13px">Vaciar</button></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-cart')">←</button><h2>Mi carrito</h2><button onclick="window.clearCart()" style="color:var(--accent);font-weight:600;font-size:13px">Vaciar</button></div>
     <div class="screen-body" id="cart-body"></div>
   </div>
 
   <div class="screen" id="screen-address">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-address')">←</button><h2>Dirección de entrega</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-address')">←</button><h2>Dirección de entrega</h2></div>
     <div class="screen-body">
-      <form id="address-form" onsubmit="saveAddress(event)">
+      <form id="address-form" onsubmit="window.saveAddress(event)">
         <div class="form-group"><label>Nombre de quien recibe *</label><input required id="addr-recipient" placeholder="Ej. Juan Pérez"></div>
         <div class="form-group"><label>Teléfono *</label><input required id="addr-phone" type="tel" placeholder="Ej. 5512345678"></div>
         <div class="form-row">
@@ -543,7 +543,7 @@
         <div class="form-group">
           <label>Ubicación en el mapa *</label>
           <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Toca el mapa para colocar el pin, o presiona "Usar mi GPS"</div>
-          <button type="button" class="btn btn-outline" onclick="getGPS()">📍 Usar mi GPS actual</button>
+          <button type="button" class="btn btn-outline" onclick="window.getGPS()">📍 Usar mi GPS actual</button>
           <input type="hidden" id="addr-lat"><input type="hidden" id="addr-lng">
           <div id="gps-status" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
           <div id="address-map"></div>
@@ -554,17 +554,17 @@
   </div>
 
   <div class="screen" id="screen-tracking">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-tracking')">←</button><h2>Seguimiento del pedido</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-tracking')">←</button><h2>Seguimiento del pedido</h2></div>
     <div class="screen-body" id="tracking-body"></div>
   </div>
 
   <div class="screen" id="screen-publish">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-publish')">←</button><h2>Publicar producto</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-publish')">←</button><h2>Publicar producto</h2></div>
     <div class="screen-body">
-      <form id="publish-form" onsubmit="publishProduct(event)">
+      <form id="publish-form" onsubmit="window.publishProduct(event)">
         <div class="form-group">
           <label>Fotografía del producto</label>
-          <label class="photo-upload">📷<span style="font-size:13px">Toca para subir foto</span><input type="file" accept="image/*" onchange="previewPhoto(this)"></label>
+          <label class="photo-upload">📷<span style="font-size:13px">Toca para subir foto</span><input type="file" accept="image/*" onchange="window.previewPhoto(this)"></label>
           <div id="photo-preview" style="margin-top:8px"></div>
         </div>
         <div class="form-group"><label>Nombre del producto *</label><input required id="pub-name" placeholder="Ej. Playera bordada"></div>
@@ -607,34 +607,34 @@
     </div>
     <div style="padding:0 16px 16px">
       <div class="menu-list">
-        <button class="menu-item" onclick="openScreen('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="openScreen('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="openScreen('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="openScreen('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="openScreen('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="logout()"><span class="ico">🚪</span> Cerrar sesión <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.openScreen('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.openScreen('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.openScreen('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.openScreen('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.openScreen('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.logout()"><span class="ico">🚪</span> Cerrar sesión <span class="arrow">›</span></button>
       </div>
     </div>
     <div style="padding:0 16px 24px;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.0 · Firebase</div>
-    <button class="back-btn" onclick="closeScreen('screen-profile')" style="position:absolute;top:16px;left:16px;background:rgba(255,255,255,.2);color:white">←</button>
+    <button class="back-btn" onclick="window.closeScreen('screen-profile')" style="position:absolute;top:16px;left:16px;background:rgba(255,255,255,.2);color:white">←</button>
   </div>
 
   <div class="screen" id="screen-favs">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-favs')">←</button><h2>Mis favoritos</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-favs')">←</button><h2>Mis favoritos</h2></div>
     <div class="screen-body" id="favs-body"></div>
   </div>
   <div class="screen" id="screen-orders">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-orders')">←</button><h2>Mis pedidos</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-orders')">←</button><h2>Mis pedidos</h2></div>
     <div class="screen-body" id="orders-body"></div>
   </div>
   <div class="screen" id="screen-mypubs">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-mypubs')">←</button><h2>Mis publicaciones</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-mypubs')">←</button><h2>Mis publicaciones</h2></div>
     <div class="screen-body" id="mypubs-body"></div>
   </div>
   <div class="screen" id="screen-editprofile">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-editprofile')">←</button><h2>Editar perfil</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-editprofile')">←</button><h2>Editar perfil</h2></div>
     <div class="screen-body">
-      <form onsubmit="saveProfile(event)">
+      <form onsubmit="window.saveProfile(event)">
         <div class="form-group"><label>Nombre completo</label><input id="edit-name" placeholder="Tu nombre"></div>
         <div class="form-group"><label>Teléfono</label><input id="edit-phone" type="tel" placeholder="5512345678"></div>
         <div class="form-group"><label>Correo</label><input id="edit-email" type="email" disabled></div>
@@ -643,14 +643,14 @@
     </div>
   </div>
   <div class="screen" id="screen-notif">
-    <div class="screen-header"><button class="back-btn" onclick="closeScreen('screen-notif')">←</button><h2>Notificaciones</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-notif')">←</button><h2>Notificaciones</h2></div>
     <div class="screen-body" id="notif-body"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<!-- ============ FIREBASE SDK ============ -->
+<!-- FIREBASE SDK -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
@@ -684,10 +684,8 @@
   const db = getFirestore(app);
   const storage = getStorage(app);
 
-  // Persistencia de sesión
   setPersistence(auth, browserLocalPersistence).catch(console.error);
 
-  // Exponer a window para los onclick del HTML
   window.FB = {
     app, analytics, auth, db, storage,
     GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut,
@@ -698,27 +696,14 @@
   window.dispatchEvent(new Event('firebase-ready'));
 </script>
 
-<!-- ============ LÓGICA DE LA APP ============ -->
+<!-- LÓGICA DE LA APP -->
 <script>
-/* ============================================================
-   ⚠️ CONFIGURA TU API KEY DE MAPS AQUÍ
-   ============================================================ */
 const GOOGLE_MAPS_API_KEY = 'TU_API_KEY_AQUI';
 
-/* Estado global */
-let fb = null;               // Se llena cuando Firebase termina de cargar
-let currentUser = null;      // Usuario de Firebase Auth
-let userProfile = {};        // Perfil de Firestore
-let productsCache = [];      // Productos desde Firestore
-let cartCache = [];          // Carrito desde Firestore
-let favsCache = [];          // Favoritos desde Firestore
-let ordersCache = [];        // Pedidos desde Firestore
-let unsubProducts = null;
-let unsubCart = null;
-let unsubFavs = null;
-let unsubOrders = null;
+let fb = null, currentUser = null, userProfile = {};
+let productsCache = [], cartCache = [], favsCache = [], ordersCache = [];
+let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null;
 
-/* ============ HELPERS ============ */
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
 
@@ -736,7 +721,6 @@ function addNotif(message) {
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
 }
 
-/* ============ SEED PRODUCTOS ============ */
 const SEED_PRODUCTS = [
   { id:'p1', name:'Playera bordada típica mexicana', price:350, desc:'Playera de manta con bordado artesanal hecho a mano en Puebla.', cat:'Ropa', cond:'new', stock:5, loc:'Del Valle, CDMX', lat:19.3870, lng:-99.1680, emoji:'👕', seller:'María López', rating:4.8 },
   { id:'p2', name:'Auriculares Bluetooth', price:499, desc:'Audífonos inalámbricos con cancelación de ruido y 20h de batería.', cat:'Electrónica', cond:'new', stock:10, loc:'Roma Norte, CDMX', lat:19.4160, lng:-99.1620, emoji:'🎧', seller:'Carlos Ruiz', rating:4.5 },
@@ -759,14 +743,12 @@ async function seedProductsIfEmpty() {
   }
 }
 
-/* ============ AUTH ============ */
 async function signInWithGoogle() {
   if (!fb) { showToast('Espera un momento, Firebase cargando...'); return; }
   try {
     showLoader('Conectando con Google...');
     const provider = new fb.GoogleAuthProvider();
-    const result = await fb.signInWithPopup(fb.auth, provider);
-    // onAuthStateChanged maneja el resto
+    await fb.signInWithPopup(fb.auth, provider);
   } catch (err) {
     hideLoader();
     if (err.code === 'auth/popup-closed-by-user') return;
@@ -789,7 +771,6 @@ function logout() {
 async function handleAuthState(user) {
   hideLoader();
   if (!user) {
-    // Sin sesión → mostrar login
     $('login-screen').classList.remove('hidden');
     $('app').style.display = 'none';
     $('onboarding-screen').classList.remove('open');
@@ -797,34 +778,39 @@ async function handleAuthState(user) {
     return;
   }
   currentUser = user;
-
-  // Cargar perfil de Firestore
-  const ref = fb.doc(fb.db, 'users', user.uid);
-  const snap = await fb.getDoc(ref);
-  if (snap.exists()) {
-    userProfile = snap.data();
-  } else {
-    // Nuevo usuario → crear doc base
+  try {
+    const ref = fb.doc(fb.db, 'users', user.uid);
+    const snap = await fb.getDoc(ref);
+    if (snap.exists()) {
+      userProfile = snap.data();
+    } else {
+      userProfile = {
+        email: user.email || '',
+        name: user.displayName || '',
+        photo: user.photoURL || '',
+        profileComplete: false,
+        createdAt: fb.serverTimestamp(),
+      };
+      await fb.setDoc(ref, userProfile);
+    }
+  } catch (e) {
+    console.warn('Firestore no disponible, usando modo local:', e.message);
     userProfile = {
       email: user.email || '',
       name: user.displayName || '',
       photo: user.photoURL || '',
       profileComplete: false,
-      createdAt: fb.serverTimestamp(),
     };
-    await fb.setDoc(ref, userProfile);
   }
 
   if (userProfile.profileComplete) {
     enterApp();
   } else {
-    // Iniciar onboarding
     $('login-screen').classList.add('hidden');
     startOnboarding();
   }
 }
 
-/* ============ ONBOARDING ============ */
 let onbStep = 1; const onbTotal = 5;
 let onbPhotoFile = null, onbINEBase64 = null, onbGPS = null;
 
@@ -921,29 +907,24 @@ async function finishOnboarding() {
   if (!fb || !currentUser) { showToast('Error: sesión no válida'); return; }
   showLoader('Guardando tu perfil...');
   try {
-    // 1. Subir foto a Storage
     let photoUrl = userProfile.photo || '';
     if (onbPhotoFile) {
       const r = fb.storageRef(fb.storage, `users/${currentUser.uid}/profile.jpg`);
       await fb.uploadBytes(r, onbPhotoFile);
       photoUrl = await fb.getDownloadURL(r);
     }
-
-    // 2. Subir INE a bucket privado
     let inePath = '';
     if (onbINEBase64) {
       const r = fb.storageRef(fb.storage, `ine/${currentUser.uid}/ine.jpg`);
       await fb.uploadBytes(r, onbINEBase64);
       inePath = `ine/${currentUser.uid}/ine.jpg`;
     }
-
-    // 3. Actualizar perfil en Firestore
     const profileData = {
       email: currentUser.email || '',
       name: $('onb-name').value.trim(),
       phone: $('onb-phone').value.trim(),
       photo: photoUrl,
-      inePath,              // 🔒 solo la ruta; el archivo real está en Storage privado
+      inePath,
       ineVerified: false,
       gps: onbGPS,
       profileComplete: true,
@@ -951,7 +932,6 @@ async function finishOnboarding() {
     };
     await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), profileData, { merge: true });
 
-    // 4. Guardar dirección
     const addressData = {
       recipient: profileData.name,
       phone: profileData.phone,
@@ -969,8 +949,9 @@ async function finishOnboarding() {
       createdAt: fb.serverTimestamp(),
     };
     await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'addresses', 'default'), addressData);
+    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid), { defaultAddress: addressData });
 
-    userProfile = { ...userProfile, ...profileData };
+    userProfile = { ...userProfile, ...profileData, defaultAddress: addressData };
     hideLoader();
     $('onboarding-screen').classList.remove('open');
     enterApp();
@@ -982,16 +963,13 @@ async function finishOnboarding() {
   }
 }
 
-/* ============ ENTER APP ============ */
 async function enterApp() {
   $('login-screen').classList.add('hidden');
   $('onboarding-screen').classList.remove('open');
   $('app').style.display = 'block';
 
-  // Sembrar productos si es la primera vez
-  await seedProductsIfEmpty();
+  try { await seedProductsIfEmpty(); } catch (e) { console.warn('Seed error:', e); }
 
-  // Suscripciones en tiempo real
   if (unsubProducts) unsubProducts();
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
     productsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1024,7 +1002,6 @@ async function enterApp() {
   updateCartBadge();
 }
 
-/* ============ MAPS LOADER ============ */
 let mapsLoaded = false, mapsLoading = false, mapsCallbacks = [];
 function loadGoogleMaps() {
   return new Promise((resolve, reject) => {
@@ -1057,7 +1034,6 @@ function loadGoogleMaps() {
   });
 }
 
-/* ============ HAVERSINE ============ */
 function haversineMeters(lat1, lng1, lat2, lng2) {
   const R = 6371000; const toRad = x => x * Math.PI / 180;
   const dLat = toRad(lat2 - lat1); const dLng = toRad(lng2 - lng1);
@@ -1069,26 +1045,25 @@ function calculateShipping(sellerLat, sellerLng, buyerLat, buyerLng) {
   return { distance, cost: distance <= 750 ? 0 : 25, isFree: distance <= 750 };
 }
 
-/* ============ HOME ============ */
 let currentCategory = 'Todas';
 function renderCategories() {
   const cats = ['Todas', 'Ropa', 'Electrónica', 'Hogar', 'Comida', 'Juguetes', 'Belleza', 'Otros'];
   $('categories').innerHTML = cats.map(c =>
-    `<button class="chip ${c === currentCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+    `<button class="chip ${c === currentCategory ? 'active' : ''}" onclick="window.setCategory('${c}')">${c}</button>`
   ).join('');
 }
 function setCategory(cat) { currentCategory = cat; renderCategories(); renderHome(); }
 
 function renderHome() {
   if (!productsCache.length && $('products').children.length === 0) {
-    $('products').innerHTML = `<div class="loader" style="grid-column:1/-1"><div class="spinner"></div></div>`;
+    $('products').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto;border-color:var(--border);border-top-color:var(--primary)"></div></div>`;
     return;
   }
   const q = ($('search-input').value || '').toLowerCase().trim();
   const filtered = productsCache.filter(p => {
     if (p.paused) return false;
     if (currentCategory !== 'Todas' && p.cat !== currentCategory) return false;
-    if (q && !(p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return false;
+    if (q && !(p.name.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return false;
     return true;
   });
   if (!filtered.length) {
@@ -1104,10 +1079,10 @@ function renderHome() {
       ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
       : (p.emoji || '📦');
     return `
-    <div class="card" onclick="openProduct('${p.id}')">
+    <div class="card" onclick="window.openProduct('${p.id}')">
       <div class="card-img">${img}</div>
       <div class="card-cond">${p.cond === 'new' ? 'Nuevo' : 'Usado'}</div>
-      <button class="card-fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFav('${p.id}')">
+      <button class="card-fav ${isFav ? 'active' : ''}" onclick="event.stopPropagation();window.toggleFav('${p.id}')">
         ${isFav ? '❤️' : '🤍'}
       </button>
       <div class="card-body">
@@ -1119,7 +1094,6 @@ function renderHome() {
   }).join('');
 }
 
-/* ============ FAVORITOS ============ */
 async function toggleFav(id) {
   if (!fb || !currentUser) return;
   const isFav = favsCache.some(f => f.id === id);
@@ -1133,7 +1107,6 @@ async function toggleFav(id) {
   }
 }
 
-/* ============ PRODUCT DETAIL ============ */
 let currentProduct = null, detailQty = 1;
 function openProduct(id) {
   const p = productsCache.find(x => x.id === id);
@@ -1144,12 +1117,12 @@ function openProduct(id) {
     ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
     : (p.emoji || '📦');
   $('product-detail-body').innerHTML = `
-    <div class="detail-img" onclick="showToast('🔍 Zoom (demo)')">${img}</div>
+    <div class="detail-img" onclick="window.showToast('🔍 Zoom (demo)')">${img}</div>
     <div class="detail-section">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
         <h1 style="font-size:20px;line-height:1.3">${p.name}</h1>
         <button class="card-fav ${isFav ? 'active' : ''}" style="position:static;flex-shrink:0"
-          onclick="toggleFav('${p.id}');openProduct('${p.id}')">
+          onclick="window.toggleFav('${p.id}');window.openProduct('${p.id}')">
           ${isFav ? '❤️' : '🤍'}
         </button>
       </div>
@@ -1169,16 +1142,16 @@ function openProduct(id) {
       <div style="margin:16px 0">
         <label style="font-size:13px;font-weight:600;margin-bottom:8px;display:block">Cantidad</label>
         <div class="qty-selector">
-          <button class="qty-btn" onclick="changeDetailQty(-1)">−</button>
+          <button class="qty-btn" onclick="window.changeDetailQty(-1)">−</button>
           <span class="qty-val" id="detail-qty">1</span>
-          <button class="qty-btn" onclick="changeDetailQty(1)">+</button>
+          <button class="qty-btn" onclick="window.changeDetailQty(1)">+</button>
         </div>
       </div>
     </div>
     <div class="screen-footer">
       <div class="btn-row">
-        <button class="btn btn-outline" onclick="addToCart('${p.id}', detailQty)">🛒 Agregar</button>
-        <button class="btn btn-primary" onclick="buyNow('${p.id}', detailQty)">Comprar ahora</button>
+        <button class="btn btn-outline" onclick="window.addToCart('${p.id}', detailQty)">🛒 Agregar</button>
+        <button class="btn btn-primary" onclick="window.buyNow('${p.id}', detailQty)">Comprar ahora</button>
       </div>
     </div>
   `;
@@ -1190,7 +1163,6 @@ function changeDetailQty(delta) {
   $('detail-qty').textContent = detailQty;
 }
 
-/* ============ CARRITO (Firestore) ============ */
 async function addToCart(id, qty) {
   if (!fb || !currentUser) return;
   const p = productsCache.find(x => x.id === id);
@@ -1230,12 +1202,10 @@ function renderCart() {
     const p = productsCache.find(x => x.id === c.productId);
     return p ? { ...c, product: p } : null;
   }).filter(Boolean);
-
   if (!items.length) {
     $('cart-body').innerHTML = `<div class="empty"><div class="empty-icon">🛒</div><h3>Carrito vacío</h3></div>`;
     return;
   }
-
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
   const addr = userProfile.defaultAddress || null;
   let shippingInfo = null;
@@ -1244,19 +1214,18 @@ function renderCart() {
   }
   const shippingCost = shippingInfo ? shippingInfo.cost : 0;
   const total = subtotal + shippingCost;
-
   $('cart-body').innerHTML = `
     ${items.map(i => `
       <div class="cart-item">
-        <div class="cart-thumb">${i.product.photo ? `<img src="${i.product.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : (i.product.emoji || '📦')}</div>
+        <div class="cart-thumb">${i.product.photo ? `<img src="${i.product.photo}" style="width:100%;height:100%;object-fit:cover">` : (i.product.emoji || '📦')}</div>
         <div class="cart-info">
           <div class="cart-name">${i.product.name}</div>
           <div class="cart-price">${money(i.product.price)}</div>
           <div class="cart-qty">
-            <button class="qty-btn" onclick="changeCartQty('${i.product.id}', -1)">−</button>
+            <button class="qty-btn" onclick="window.changeCartQty('${i.product.id}', -1)">−</button>
             <span style="font-weight:700;min-width:24px;text-align:center">${i.qty}</span>
-            <button class="qty-btn" onclick="changeCartQty('${i.product.id}', 1)">+</button>
-            <button class="trash" onclick="removeFromCart('${i.product.id}')">🗑️</button>
+            <button class="qty-btn" onclick="window.changeCartQty('${i.product.id}', 1)">+</button>
+            <button class="trash" onclick="window.removeFromCart('${i.product.id}')">🗑️</button>
           </div>
         </div>
       </div>
@@ -1267,11 +1236,10 @@ function renderCart() {
         <span>Envío ${shippingInfo ? `(${Math.round(shippingInfo.distance)}m)` : ''}</span>
         <span>${shippingInfo ? (shippingInfo.isFree ? '<span class="free-badge">GRATIS</span>' : money(shippingCost)) : '—'}</span>
       </div>
-      ${!shippingInfo ? `<div style="font-size:12px;color:var(--muted);margin-top:4px">Guarda tu dirección para calcular el envío</div>` : ''}
       <div class="summary-row total"><span>Total</span><span>${money(total)}</span></div>
     </div>
     <div style="margin-top:16px">
-      <button class="btn btn-primary" onclick="startCheckout()">
+      <button class="btn btn-primary" onclick="window.startCheckout()">
         ${addr ? '📦 Hacer pedido' : '📍 Guardar dirección de entrega'}
       </button>
     </div>
@@ -1301,7 +1269,6 @@ async function clearCart() {
   showToast('Carrito vaciado');
 }
 
-/* ============ CHECKOUT ============ */
 function startCheckout() {
   const addr = userProfile.defaultAddress;
   if (!addr || !addr.lat) {
@@ -1320,21 +1287,16 @@ async function confirmOrder(addr) {
     return p ? { ...c, product: p } : null;
   }).filter(Boolean);
   if (!items.length) { showToast('Carrito vacío'); return; }
-
   showLoader('Creando pedido...');
   try {
     const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
     const shipping = calculateShipping(items[0].product.lat, items[0].product.lng, addr.lat, addr.lng);
     const total = subtotal + shipping.cost;
-
-    // Crear pedido en Firestore
     const orderRef = fb.doc(fb.collection(fb.db, 'orders'));
     const orderId = orderRef.id;
     const order = {
-      orderId,
-      buyerId: currentUser.uid,
-      buyerEmail: currentUser.email,
-      buyerName: userProfile.name,
+      orderId, buyerId: currentUser.uid,
+      buyerEmail: currentUser.email, buyerName: userProfile.name,
       items: items.map(i => ({ productId: i.product.id, name: i.product.name, price: i.product.price, qty: i.qty, emoji: i.product.emoji || '📦' })),
       subtotal, shipping: shipping.cost, shippingDistance: Math.round(shipping.distance),
       total, address: addr,
@@ -1345,27 +1307,16 @@ async function confirmOrder(addr) {
       courierPos: { lat: items[0].product.lat, lng: items[0].product.lng },
     };
     await fb.setDoc(orderRef, order);
-
-    // Guardar orden también en el usuario
     await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'orders', orderId), {
       orderId, total, status: 'received', createdAt: fb.serverTimestamp(),
     });
-
-    // Descontar inventario
     for (const i of items) {
       const p = productsCache.find(x => x.id === i.product.id);
-      if (p) {
-        await fb.updateDoc(fb.doc(fb.db, 'products', p.id), {
-          stock: Math.max(0, p.stock - i.qty),
-        });
-      }
+      if (p) await fb.updateDoc(fb.doc(fb.db, 'products', p.id), { stock: Math.max(0, p.stock - i.qty) });
     }
-
-    // Vaciar carrito
     for (const c of cartCache) {
       await fb.deleteDoc(fb.doc(fb.db, 'users', currentUser.uid, 'cart', c.id));
     }
-
     hideLoader();
     closeScreen('screen-cart');
     showToast(`🎉 ¡Pedido creado!`);
@@ -1378,7 +1329,6 @@ async function confirmOrder(addr) {
   }
 }
 
-/* ============ TRACKING SIMULADO ============ */
 function simulateOrderProgress(orderId, order) {
   const steps = [
     { delay: 3000, status: 'accepted', note: 'Pedido aceptado por el vendedor' },
@@ -1390,7 +1340,6 @@ function simulateOrderProgress(orderId, order) {
     { delay: 28000, status: 'delivered', note: '✅ Pedido entregado' },
   ];
   steps.forEach(s => setTimeout(() => updateOrderStatus(orderId, s.status, s.note), s.delay));
-
   let progress = 0;
   const interval = setInterval(async () => {
     progress += 0.06;
@@ -1400,43 +1349,31 @@ function simulateOrderProgress(orderId, order) {
       lat: order.origin.lat + (order.address.lat - order.origin.lat) * t,
       lng: order.origin.lng + (order.address.lng - order.origin.lng) * t,
     };
-    try {
-      await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { courierPos });
-    } catch(e) {}
+    try { await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { courierPos }); } catch(e) {}
     if ($('screen-tracking').classList.contains('open')) {
-      const currentOrder = { ...order, courierPos, status: window._lastOrderStatus || 'received' };
-      updateTrackingMap(currentOrder);
+      updateTrackingMap({ ...order, courierPos });
     }
   }, 900);
 }
 
 async function updateOrderStatus(orderId, status, note) {
   if (!fb) return;
-  window._lastOrderStatus = status;
   try {
-    await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), {
-      status,
-      timeline: fb.query ? undefined : undefined, // actualizamos simple
-    });
-    // Guardar timeline por separado
     const orderSnap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
+    let tl = [];
     if (orderSnap.exists()) {
       const data = orderSnap.data();
-      const tl = data.timeline || [];
+      tl = data.timeline || [];
       tl.push({ status, note, time: new Date().toISOString() });
-      await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { timeline: tl });
     }
+    await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { status, timeline: tl });
     addNotif(`📦 ${note}`);
     if ($('screen-tracking').classList.contains('open')) refreshTrackingUI(orderId);
   } catch (e) { console.error(e); }
 }
 
-function openTracking(orderId) {
-  renderTracking(orderId);
-  openScreen('screen-tracking');
-}
+function openTracking(orderId) { renderTracking(orderId); openScreen('screen-tracking'); }
 
-/* ============ MAPA DEL TRACKING ============ */
 let trackingMap = null, trackingCourierMarker = null, trackingDestMarker = null,
     trackingOriginMarker = null, trackingRenderer = null, currentTrackingOrderId = null;
 
@@ -1444,19 +1381,12 @@ async function initTrackingMap(order) {
   const mapDiv = $('tracking-map'); if (!mapDiv) return;
   try { await loadGoogleMaps(); }
   catch (err) {
-    mapDiv.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">
-      ⚠️ Google Maps no disponible. ${err.message === 'API_KEY_MISSING' ? 'Configura tu API key.' : ''}
-    </div>`;
+    mapDiv.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">⚠️ Google Maps no disponible</div>`;
     return;
   }
-  if (trackingMap && currentTrackingOrderId === order.orderId) {
-    updateTrackingMap(order); return;
-  }
+  if (trackingMap && currentTrackingOrderId === order.orderId) { updateTrackingMap(order); return; }
   currentTrackingOrderId = order.orderId;
-  trackingMap = new google.maps.Map(mapDiv, {
-    center: order.address, zoom: 15, mapTypeControl: false,
-    streetViewControl: false, fullscreenControl: false,
-  });
+  trackingMap = new google.maps.Map(mapDiv, { center: order.address, zoom: 15, mapTypeControl: false, streetViewControl: false, fullscreenControl: false });
   trackingOriginMarker = new google.maps.Marker({
     position: order.origin, map: trackingMap,
     icon: { url: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40"><circle cx="16" cy="16" r="14" fill="#006847" stroke="white" stroke-width="3"/><text x="16" y="22" font-size="16" text-anchor="middle" fill="white">🏪</text></svg>`) },
@@ -1475,12 +1405,8 @@ async function initTrackingMap(order) {
     map: trackingMap, suppressMarkers: true,
     polylineOptions: { strokeColor: '#006847', strokeWeight: 5, strokeOpacity: 0.85 },
   });
-  service.route({
-    origin: order.origin, destination: order.address,
-    travelMode: google.maps.TravelMode.DRIVING,
-  }, (result, status) => {
-    if (status === 'OK') trackingRenderer.setDirections(result);
-  });
+  service.route({ origin: order.origin, destination: order.address, travelMode: google.maps.TravelMode.DRIVING },
+    (result, status) => { if (status === 'OK') trackingRenderer.setDirections(result); });
   const bounds = new google.maps.LatLngBounds();
   bounds.extend(order.origin); bounds.extend(order.address);
   trackingMap.fitBounds(bounds, { top: 40, bottom: 40, left: 40, right: 40 });
@@ -1495,12 +1421,7 @@ async function renderTracking(orderId) {
   const snap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
   if (!snap.exists()) return;
   const order = snap.data();
-  const statusLabels = {
-    received: 'Pedido recibido', accepted: 'Pedido aceptado',
-    preparing: 'En preparación', ready: 'Listo para recoger',
-    assigned: 'Repartidor asignado', way: 'En camino',
-    near: 'Repartidor cerca', delivered: 'Entregado',
-  };
+  const statusLabels = { received:'Pedido recibido', accepted:'Pedido aceptado', preparing:'En preparación', ready:'Listo para recoger', assigned:'Repartidor asignado', way:'En camino', near:'Repartidor cerca', delivered:'Entregado' };
   const statusOrder = ['received','accepted','preparing','ready','assigned','way','near','delivered'];
   const currentIdx = statusOrder.indexOf(order.status);
   const addr = order.address;
@@ -1533,12 +1454,7 @@ async function refreshTrackingUI(orderId) {
   const snap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
   if (!snap.exists()) return;
   const order = snap.data();
-  const statusLabels = {
-    received: 'Pedido recibido', accepted: 'Pedido aceptado',
-    preparing: 'En preparación', ready: 'Listo para recoger',
-    assigned: 'Repartidor asignado', way: 'En camino',
-    near: 'Repartidor cerca', delivered: 'Entregado',
-  };
+  const statusLabels = { received:'Pedido recibido', accepted:'Pedido aceptado', preparing:'En preparación', ready:'Listo para recoger', assigned:'Repartidor asignado', way:'En camino', near:'Repartidor cerca', delivered:'Entregado' };
   const statusOrder = ['received','accepted','preparing','ready','assigned','way','near','delivered'];
   const currentIdx = statusOrder.indexOf(order.status);
   const tl = document.querySelector('#tracking-body .status-timeline');
@@ -1547,15 +1463,14 @@ async function refreshTrackingUI(orderId) {
   if (badge) { badge.textContent = statusLabels[order.status]; badge.className = 'order-status ' + (order.status === 'delivered' ? 'status-delivered' : 'status-way'); }
 }
 
-/* ============ LISTAS ============ */
-async function renderOrders() {
+function renderOrders() {
   if (!ordersCache.length) {
     $('orders-body').innerHTML = `<div class="empty"><div class="empty-icon">📦</div><h3>Sin pedidos</h3><p>Aún no has realizado compras</p></div>`;
     return;
   }
   const statusLabels = { received:'Recibido', accepted:'Aceptado', preparing:'Preparando', ready:'Listo', assigned:'Asignado', way:'En camino', near:'Cerca', delivered:'Entregado' };
   $('orders-body').innerHTML = ordersCache.map(o => `
-    <div class="order-card" onclick="openTracking('${o.orderId}')">
+    <div class="order-card" onclick="window.openTracking('${o.orderId}')">
       <div class="order-header">
         <span class="order-id">${o.orderId}</span>
         <span class="order-status ${o.status === 'delivered' ? 'status-delivered' : 'status-way'}">${statusLabels[o.status] || o.status}</span>
@@ -1578,21 +1493,20 @@ function renderFavs() {
     ${favProducts.map(p => {
       const img = p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦');
       return `
-      <div class="card" onclick="openProduct('${p.id}')">
+      <div class="card" onclick="window.openProduct('${p.id}')">
         <div class="card-img">${img}</div>
-        <button class="card-fav active" onclick="event.stopPropagation();toggleFav('${p.id}')">❤️</button>
+        <button class="card-fav active" onclick="event.stopPropagation();window.toggleFav('${p.id}')">❤️</button>
         <div class="card-body">
           <div class="card-title">${p.name}</div>
           <div class="card-price">${money(p.price)}</div>
           <button class="btn btn-primary" style="padding:8px;font-size:13px;margin-top:8px"
-            onclick="event.stopPropagation();addToCart('${p.id}',1)">🛒 Agregar</button>
+            onclick="event.stopPropagation();window.addToCart('${p.id}',1)">🛒 Agregar</button>
         </div>
       </div>`;
     }).join('')}
   </div>`;
 }
 
-/* ============ PUBLICAR ============ */
 let pubPhotoFile = null;
 function previewPhoto(input) {
   const file = input.files[0]; if (!file) return;
@@ -1656,7 +1570,7 @@ function renderMyPubs() {
   $('mypubs-body').innerHTML = myProducts.map(p => `
     <div class="order-card">
       <div style="display:flex;gap:12px">
-        <div class="cart-thumb">${p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : (p.emoji || '📦')}</div>
+        <div class="cart-thumb">${p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦')}</div>
         <div style="flex:1">
           <div style="font-weight:600;font-size:14px">${p.name}</div>
           <div style="color:var(--primary);font-weight:700">${money(p.price)}</div>
@@ -1664,8 +1578,8 @@ function renderMyPubs() {
         </div>
       </div>
       <div class="btn-row" style="margin-top:10px">
-        <button class="btn btn-outline" style="padding:8px;font-size:12px" onclick="togglePause('${p.id}')">${p.paused ? '▶️ Activar' : '⏸️ Pausar'}</button>
-        <button class="btn btn-accent" style="padding:8px;font-size:12px" onclick="deletePub('${p.id}')">🗑️ Eliminar</button>
+        <button class="btn btn-outline" style="padding:8px;font-size:12px" onclick="window.togglePause('${p.id}')">${p.paused ? '▶️ Activar' : '⏸️ Pausar'}</button>
+        <button class="btn btn-accent" style="padding:8px;font-size:12px" onclick="window.deletePub('${p.id}')">🗑️ Eliminar</button>
       </div>
     </div>
   `).join('');
@@ -1683,7 +1597,6 @@ async function deletePub(id) {
   showToast('Publicación eliminada');
 }
 
-/* ============ PERFIL ============ */
 function updateProfileUI() {
   if (!userProfile) return;
   $('profile-name').textContent = userProfile.name || 'Usuario';
@@ -1707,7 +1620,6 @@ async function saveProfile(e) {
   closeScreen('screen-editprofile');
 }
 
-/* ============ NOTIFICACIONES ============ */
 async function renderNotifs() {
   if (!fb || !currentUser) return;
   const snap = await fb.getDocs(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
@@ -1724,7 +1636,6 @@ async function renderNotifs() {
   `).join('');
 }
 
-/* ============ ADDRESS + MAP ============ */
 let addressMap = null, addressMarker = null;
 async function initAddressMap() {
   const mapDiv = $('address-map'); mapDiv.classList.add('visible');
@@ -1735,14 +1646,8 @@ async function initAddressMap() {
   }
   const addr = userProfile.defaultAddress || userProfile.gps || { lat: 19.3870, lng: -99.1680 };
   const center = { lat: addr.lat, lng: addr.lng };
-  addressMap = new google.maps.Map(mapDiv, {
-    center, zoom: 16, mapTypeControl: false,
-    streetViewControl: false, fullscreenControl: false,
-  });
-  addressMarker = new google.maps.Marker({
-    position: center, map: addressMap, draggable: true,
-    animation: google.maps.Animation.DROP,
-  });
+  addressMap = new google.maps.Map(mapDiv, { center, zoom: 16, mapTypeControl: false, streetViewControl: false, fullscreenControl: false });
+  addressMarker = new google.maps.Marker({ position: center, map: addressMap, draggable: true, animation: google.maps.Animation.DROP });
   addressMarker.addListener('dragend', e => {
     $('addr-lat').value = e.latLng.lat(); $('addr-lng').value = e.latLng.lng();
     $('gps-status').textContent = `✅ ${e.latLng.lat().toFixed(5)}, ${e.latLng.lng().toFixed(5)}`;
@@ -1753,7 +1658,6 @@ async function initAddressMap() {
     $('gps-status').textContent = `✅ ${e.latLng.lat().toFixed(5)}, ${e.latLng.lng().toFixed(5)}`;
   });
   $('addr-lat').value = center.lat; $('addr-lng').value = center.lng;
-  // Precargar campos con la dirección guardada
   if (userProfile.defaultAddress) {
     const a = userProfile.defaultAddress;
     $('addr-recipient').value = a.recipient || '';
@@ -1788,16 +1692,11 @@ async function saveAddress(e) {
   e.preventDefault();
   if (!fb || !currentUser) return;
   const addr = {
-    recipient: $('addr-recipient').value,
-    phone: $('addr-phone').value,
-    state: $('addr-state').value,
-    muni: $('addr-muni').value,
-    colony: $('addr-colony').value,
-    street: $('addr-street').value,
-    ext: $('addr-ext').value,
-    int: $('addr-int').value,
-    cp: $('addr-cp').value,
-    ref: $('addr-ref').value,
+    recipient: $('addr-recipient').value, phone: $('addr-phone').value,
+    state: $('addr-state').value, muni: $('addr-muni').value,
+    colony: $('addr-colony').value, street: $('addr-street').value,
+    ext: $('addr-ext').value, int: $('addr-int').value,
+    cp: $('addr-cp').value, ref: $('addr-ref').value,
     lat: parseFloat($('addr-lat').value) || 19.3870,
     lng: parseFloat($('addr-lng').value) || -99.1680,
   };
@@ -1809,7 +1708,6 @@ async function saveAddress(e) {
   if (cartCache.length) setTimeout(() => openCart(), 300);
 }
 
-/* ============ SCREEN MANAGEMENT ============ */
 function openScreen(id) {
   closeAllScreens();
   $(id).classList.add('open');
@@ -1825,7 +1723,6 @@ function openScreen(id) {
     $('edit-email').value = userProfile.email || '';
   }
   if (id === 'screen-profile') updateProfileUI();
-  if (id === 'screen-product' && currentProduct) { /* ya renderizado */ }
 }
 function closeScreen(id) {
   $(id).classList.remove('open');
@@ -1841,7 +1738,40 @@ function setNav(tab) {
   if (tab === 'home') closeAllScreens();
 }
 
-/* ============ BOOT ============ */
+/* ==== EXPONER TODO A WINDOW ==== */
+window.signInWithGoogle = signInWithGoogle;
+window.logout = logout;
+window.showToast = showToast;
+window.onboardingBack = onboardingBack;
+window.onboardingNext = onboardingNext;
+window.handleOnbPhoto = handleOnbPhoto;
+window.handleOnbINE = handleOnbINE;
+window.requestOnbGPS = requestOnbGPS;
+window.setCategory = setCategory;
+window.renderHome = renderHome;
+window.openProduct = openProduct;
+window.toggleFav = toggleFav;
+window.changeDetailQty = changeDetailQty;
+window.addToCart = addToCart;
+window.buyNow = buyNow;
+window.openCart = openCart;
+window.changeCartQty = changeCartQty;
+window.removeFromCart = removeFromCart;
+window.clearCart = clearCart;
+window.startCheckout = startCheckout;
+window.openTracking = openTracking;
+window.getGPS = getGPS;
+window.saveAddress = saveAddress;
+window.previewPhoto = previewPhoto;
+window.publishProduct = publishProduct;
+window.togglePause = togglePause;
+window.deletePub = deletePub;
+window.saveProfile = saveProfile;
+window.openScreen = openScreen;
+window.closeScreen = closeScreen;
+window.setNav = setNav;
+
+/* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
   fb = window.FB;
   fb.onAuthStateChanged(fb.auth, handleAuthState);
