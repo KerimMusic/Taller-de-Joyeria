@@ -424,6 +424,28 @@
   .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; }
   .drawer-body { padding: 12px; }
   .drawer .menu-list { box-shadow: var(--shadow); }
+
+  /* ===== COLA DE ENTREGAS ===== */
+  .queue-banner {
+    background: #eff6ff; border-radius: 10px; padding: 12px;
+    margin-bottom: 16px; font-size: 13px; color: #1e40af;
+    line-height: 1.5; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .queue-banner .q-ico { font-size: 20px; flex-shrink: 0; }
+  .queue-banner strong { color: #1e3a8a; }
+  .delivery-card-blocked { opacity: .6; }
+  .delivery-card-active { border: 2px solid var(--primary); }
+  .delivery-card-done { opacity: .75; }
+  .delivery-lock-note {
+    background: #fef3c7; border-radius: 10px; padding: 10px;
+    font-size: 12px; color: #92400e; text-align: center;
+    font-weight: 600; margin-top: 8px;
+  }
+  .delivery-done-note {
+    background: #d1fae5; border-radius: 10px; padding: 10px;
+    font-size: 12px; color: #065f46; text-align: center;
+    font-weight: 700; margin-top: 8px;
+  }
 </style>
 </head>
 <body>
@@ -709,9 +731,9 @@
     <div class="screen-body" id="notif-body"></div>
   </div>
 
-  <!-- ===== NUEVO: MENSAJES DE COMPRADORES (VENDEDOR) ===== -->
+  <!-- ===== PEDIDOS POR ENTREGAR (COLA FIFO) ===== -->
   <div class="screen" id="screen-messages">
-    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-messages')">←</button><h2>Mensajes de compradores</h2></div>
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-messages')">←</button><h2>Pedidos por entregar</h2></div>
     <div class="screen-body" id="messages-body"></div>
   </div>
 
@@ -730,7 +752,7 @@
         <button class="menu-item" onclick="window.drawerGo('screen-profile')"><span class="ico">👤</span> Mi perfil <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.drawerGo('screen-messages')"><span class="ico">💬</span> Mensajes <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span id="drawer-msg-badge" style="background:var(--accent);color:white;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:none">0</span><span style="color:var(--muted)">›</span></span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-messages')"><span class="ico">🛵</span> Pedidos por entregar <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span id="drawer-msg-badge" style="background:var(--accent);color:white;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:none">0</span><span style="color:var(--muted)">›</span></span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
@@ -822,7 +844,7 @@ function addNotif(message) {
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
 }
 
-/* ============ NUEVA FUNCIÓN: WHATSAPP HELPERS ============ */
+/* ============ WHATSAPP HELPERS ============ */
 function normalizeWhatsAppNumber(phone) {
   if (!phone) return '';
   let digits = String(phone).replace(/\D/g, '');
@@ -1231,7 +1253,7 @@ async function enterApp() {
     if ($('screen-orders').classList.contains('open')) renderOrders();
   }, err => console.warn('Orders snapshot:', err));
 
-  // NUEVO: suscripción a mensajes del vendedor
+  // Suscripción a pedidos por entregar (antes "messages")
   if (unsubMessages) unsubMessages();
   unsubMessages = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'messages'), snap => {
     messagesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1592,7 +1614,7 @@ async function confirmOrder(addr) {
       await fb.deleteDoc(fb.doc(fb.db, 'users', currentUser.uid, 'cart', c.id));
     }
 
-    // NUEVO: enviar mensaje automático al vendedor (no bloquea si falla)
+    // Enviar pedido al vendedor (cola FIFO)
     try { await notifySellers(order); } catch (e) { console.warn('notifySellers:', e); }
 
     hideLoader();
@@ -1607,7 +1629,7 @@ async function confirmOrder(addr) {
   }
 }
 
-/* ============ NUEVO: NOTIFICAR AL VENDEDOR (MENSAJE AUTOMÁTICO) ============ */
+/* ============ NOTIFICAR AL VENDEDOR ============ */
 async function notifySellers(order) {
   if (!fb || !currentUser) return;
   const itemsBySeller = {};
@@ -1628,6 +1650,7 @@ async function notifySellers(order) {
         items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
         read: false,
+        delivered: false,
         type: 'new_order',
         createdAt: fb.serverTimestamp(),
       });
@@ -2002,16 +2025,31 @@ async function saveProfile(e) {
   }
 }
 
-/* ============ NUEVO: MENSAJES DEL VENDEDOR ============ */
+/* ============ PEDIDOS POR ENTREGAR (COLA FIFO) ============ */
+function sortDeliveriesFIFO(list) {
+  return [...list].sort((a, b) =>
+    (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0)
+  );
+}
+
+function isDeliveryDone(msg) {
+  return !!(msg.delivered || msg.onWaySentAt);
+}
+
+function getActiveDelivery() {
+  const sorted = sortDeliveriesFIFO(messagesCache);
+  return sorted.find(m => !isDeliveryDone(m)) || null;
+}
+
 function updateMessagesBadge() {
   const badge = $('drawer-msg-badge');
   if (!badge) return;
-  const unread = messagesCache.filter(m => !m.read).length;
-  if (unread > 0) {
+  const pending = messagesCache.filter(m => !isDeliveryDone(m)).length;
+  if (pending > 0) {
     badge.style.display = 'inline-flex';
     badge.style.alignItems = 'center';
     badge.style.justifyContent = 'center';
-    badge.textContent = unread;
+    badge.textContent = pending;
   } else {
     badge.style.display = 'none';
   }
@@ -2025,28 +2063,68 @@ function renderMessages() {
     return;
   }
   if (!messagesCache.length) {
-    container.innerHTML = `<div class="empty"><div class="empty-icon">💬</div><h3>Sin mensajes</h3><p>Aquí recibirás los pedidos de tus compradores</p></div>`;
+    container.innerHTML = `<div class="empty">
+      <div class="empty-icon">🛵</div>
+      <h3>Sin pedidos por entregar</h3>
+      <p>Aquí aparecerán los pedidos que debes entregar</p>
+    </div>`;
     return;
   }
-  const sorted = [...messagesCache].sort((a, b) =>
-    (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
-  );
-  container.innerHTML = sorted.map(m => {
+
+  const sorted = sortDeliveriesFIFO(messagesCache);
+  const active = sorted.find(m => !isDeliveryDone(m));
+  const activeId = active?.id || null;
+  const pendingCount = sorted.filter(m => !isDeliveryDone(m)).length;
+  const doneCount = sorted.filter(m => isDeliveryDone(m)).length;
+  const total = sorted.length;
+
+  const bannerHtml = active
+    ? `<div class="queue-banner">
+         <span class="q-ico">📋</span>
+         <div>
+           <strong>Cola de entregas:</strong> tienes <strong>${pendingCount}</strong> pedido${pendingCount === 1 ? '' : 's'} pendiente${pendingCount === 1 ? '' : 's'}${doneCount > 0 ? ` y <strong>${doneCount}</strong> ya entregado${doneCount === 1 ? '' : 's'}` : ''}.
+           Debes completar el pedido activo antes de poder atender el siguiente.
+         </div>
+       </div>`
+    : `<div class="queue-banner" style="background:#d1fae5;color:#065f46">
+         <span class="q-ico">✅</span>
+         <div>
+           <strong>¡Todo al día!</strong> Has completado los <strong>${doneCount}</strong> pedido${doneCount === 1 ? '' : 's'} de tu cola.
+         </div>
+       </div>`;
+
+  container.innerHTML = bannerHtml + sorted.map((m, idx) => {
+    const done = isDeliveryDone(m);
+    const isActive = m.id === activeId;
+    const isBlocked = !done && !isActive;
     const items = m.items || [];
     const productsHtml = items.map(i =>
       `<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
-        <span>• ${i.name} × ${i.qty}</span>
-        <span style="color:var(--muted)">${money(i.price * i.qty)}</span>
-      </div>`
+         <span>• ${i.name} × ${i.qty}</span>
+         <span style="color:var(--muted)">${money(i.price * i.qty)}</span>
+       </div>`
     ).join('');
     const buyerPhoneNorm = normalizeWhatsAppNumber(m.buyerPhone);
-    const buyerWaLink = buyerPhoneNorm ? `https://wa.me/${buyerPhoneNorm}` : '';
     const dateStr = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString('es-MX') : '';
+    const doneStr = (m.deliveredAt || m.onWaySentAt)?.toDate
+      ? (m.deliveredAt || m.onWaySentAt).toDate().toLocaleString('es-MX')
+      : '';
+    const cardClass = done ? 'delivery-card-done' : isActive ? 'delivery-card-active' : 'delivery-card-blocked';
+    const statusBadge = done
+      ? `<span class="order-status status-delivered">✅ ENTREGADO</span>`
+      : isActive
+        ? `<span class="order-status status-way">🟢 ACTIVO</span>`
+        : `<span class="order-status status-received">⏳ EN ESPERA</span>`;
+    const queueLabel = done
+      ? `#${idx + 1} de ${total} · Entregado`
+      : isActive
+        ? `#${idx + 1} de ${total} · Siguiente en cola`
+        : `#${idx + 1} de ${total} · Bloqueado`;
     return `
-      <div class="order-card">
+      <div class="order-card ${cardClass}">
         <div class="order-header">
-          <span class="order-id">Pedido #${m.orderId}</span>
-          <span class="order-status ${m.read ? 'status-delivered' : 'status-received'}">${m.read ? 'Leído' : 'Nuevo'}</span>
+          <span class="order-id">${queueLabel}</span>
+          ${statusBadge}
         </div>
         <div style="margin-bottom:10px">${productsHtml}</div>
         <div style="background:#f0f2f5;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.7">
@@ -2055,11 +2133,21 @@ function renderMessages() {
           ${m.buyerEmail ? `<div>📧 ${m.buyerEmail}</div>` : ''}
         </div>
         <div style="font-size:16px;font-weight:800;color:var(--primary);margin-bottom:10px">Total: ${money(m.total)}</div>
-        ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-bottom:10px">${dateStr}</div>` : ''}
-        <div class="btn-row">
-          ${buyerWaLink ? `<a href="${buyerWaLink}" target="_blank" rel="noopener" class="btn btn-outline" style="text-decoration:none;padding:10px;font-size:13px;flex:1">💬 Chat</a>` : ''}
-          <button class="btn btn-primary" style="padding:10px;font-size:13px;flex:1" onclick="window.sendOrderOnWay('${m.id}')">🛵 PEDIDO POR LLEGAR</button>
-        </div>
+        ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Pedido recibido: ${dateStr}</div>` : ''}
+        ${done && doneStr ? `<div style="font-size:11px;color:var(--success);font-weight:700;margin-bottom:10px">✅ Entregado: ${doneStr}</div>` : ''}
+        ${isActive ? `
+          <button class="btn btn-primary" style="padding:12px;font-size:14px" onclick="window.sendOrderOnWay('${m.id}')">
+            🛵 PEDIDO POR LLEGAR
+          </button>
+        ` : isBlocked ? `
+          <div class="delivery-lock-note">
+            🔒 Bloqueado — completa el pedido activo primero
+          </div>
+        ` : `
+          <div class="delivery-done-note">
+            ✅ Pedido ya entregado
+          </div>
+        `}
       </div>
     `;
   }).join('');
@@ -2076,26 +2164,43 @@ async function markMessagesRead() {
 }
 
 async function sendOrderOnWay(msgId) {
-  const msg = messagesCache.find(m => m.id === msgId);
-  if (!msg) { showToast('Mensaje no encontrado'); return; }
-  const phone = normalizeWhatsAppNumber(msg.buyerPhone);
+  if (!fb || !currentUser) return;
+
+  // Verificar que sea el pedido activo
+  const active = getActiveDelivery();
+  if (!active) {
+    showToast('No hay pedidos activos');
+    return;
+  }
+  if (active.id !== msgId) {
+    showToast('🔒 Debes completar el pedido activo primero');
+    return;
+  }
+
+  const phone = normalizeWhatsAppNumber(active.buyerPhone);
   if (!phone) {
     showToast('El comprador no tiene teléfono registrado en su perfil');
     return;
   }
-  const items = msg.items || [];
+
+  const items = active.items || [];
   const productsList = items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
-  const text = `🛵 ¡Hola ${msg.buyerName || ''}! Tu pedido está en camino.\n\n📦 Productos:\n${productsList}\n\n💰 Total: ${money(msg.total)}\n📋 Pedido #${msg.orderId}\n\nGracias por tu compra.`;
+  const text = `🛵 ¡Hola ${active.buyerName || ''}! Tu pedido está en camino.\n\n📦 Productos:\n${productsList}\n\n💰 Total: ${money(active.total)}\n📋 Pedido #${active.orderId}\n\nGracias por tu compra.`;
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
+
   try {
-    if (fb && currentUser) {
-      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
-        read: true,
-        onWaySentAt: fb.serverTimestamp()
-      });
-    }
-  } catch(e) { console.warn(e); }
+    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
+      read: true,
+      delivered: true,
+      deliveredAt: fb.serverTimestamp(),
+      onWaySentAt: fb.serverTimestamp()
+    });
+    showToast('✅ Pedido entregado — siguiente desbloqueado');
+  } catch(e) {
+    console.warn(e);
+    showToast('❌ Error al actualizar el pedido');
+  }
 }
 
 /* ============ NOTIFICACIONES ============ */
