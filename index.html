@@ -364,7 +364,7 @@
   .status-way { background: #fef3c7; color: #92400e; }
   .status-delivered { background: #d1fae5; color: #065f46; }
   .loader-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
     z-index: 1000; display: none; align-items: center;
     justify-content: center; color: white; flex-direction: column; gap: 16px;
   }
@@ -615,7 +615,7 @@
         <button class="menu-item" onclick="window.logout()"><span class="ico">🚪</span> Cerrar sesión <span class="arrow">›</span></button>
       </div>
     </div>
-    <div style="padding:0 16px 24px;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.0 · Firebase</div>
+    <div style="padding:0 16px 24px;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.1 · Firebase</div>
     <button class="back-btn" onclick="window.closeScreen('screen-profile')" style="position:absolute;top:16px;left:16px;background:rgba(255,255,255,.2);color:white">←</button>
   </div>
 
@@ -656,6 +656,7 @@
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
   import {
     getAuth, GoogleAuthProvider, signInWithPopup,
+    browserPopupRedirectResolver,
     onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
@@ -664,7 +665,7 @@
     serverTimestamp, onSnapshot
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
   import {
-    getStorage, ref as storageRef, uploadBytes,
+    getStorage, ref as storageRef, uploadBytesResumable,
     getDownloadURL, deleteObject
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
@@ -688,10 +689,11 @@
 
   window.FB = {
     app, analytics, auth, db, storage,
-    GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut,
+    GoogleAuthProvider, signInWithPopup, browserPopupRedirectResolver,
+    onAuthStateChanged, signOut,
     collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc,
     deleteDoc, query, where, orderBy, serverTimestamp, onSnapshot,
-    storageRef, uploadBytes, getDownloadURL, deleteObject,
+    storageRef, uploadBytesResumable, getDownloadURL, deleteObject,
   };
   window.dispatchEvent(new Event('firebase-ready'));
 </script>
@@ -703,6 +705,7 @@ const GOOGLE_MAPS_API_KEY = 'TU_API_KEY_AQUI';
 let fb = null, currentUser = null, userProfile = {};
 let productsCache = [], cartCache = [], favsCache = [], ordersCache = [];
 let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null;
+let isFinishingOnb = false;
 
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
@@ -710,7 +713,7 @@ const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigit
 function showToast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(window._toastT);
-  window._toastT = setTimeout(() => t.classList.remove('show'), 2200);
+  window._toastT = setTimeout(() => t.classList.remove('show'), 2600);
 }
 function showLoader(text) { $('loader-text').textContent = text || 'Cargando...'; $('loader-overlay').classList.add('show'); }
 function hideLoader() { $('loader-overlay').classList.remove('show'); }
@@ -734,24 +737,98 @@ const SEED_PRODUCTS = [
 
 async function seedProductsIfEmpty() {
   if (!fb) return;
-  const snap = await fb.getDocs(fb.collection(fb.db, 'products'));
-  if (snap.size === 0) {
-    for (const p of SEED_PRODUCTS) {
-      const { id, ...data } = p;
-      await fb.setDoc(fb.doc(fb.db, 'products', id), data);
+  try {
+    const snap = await fb.getDocs(fb.collection(fb.db, 'products'));
+    if (snap.size === 0) {
+      for (const p of SEED_PRODUCTS) {
+        const { id, ...data } = p;
+        await fb.setDoc(fb.doc(fb.db, 'products', id), data);
+      }
     }
-  }
+  } catch (e) { console.warn('Seed warning:', e); }
 }
 
+/* ============ COMPRESIÓN DE IMÁGENES ============ */
+function compressImage(file, maxWidth = 800, quality = 0.75) {
+  return new Promise((resolve) => {
+    if (!file) return resolve(null);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          resolve({
+            blob,
+            dataUrl: canvas.toDataURL('image/jpeg', quality),
+            name: file.name
+          });
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============ SUBIDA A STORAGE CON TIMEOUT Y PROGRESO ============ */
+function uploadBlobWithTimeout(path, blob, timeoutMs = 8000, onProgress) {
+  return new Promise((resolve, reject) => {
+    if (!fb || !blob) return reject(new Error('Sin archivo'));
+    const r = fb.storageRef(fb.storage, path);
+    const task = fb.uploadBytesResumable(r, blob);
+    let done = false;
+
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      try { task.cancel(); } catch(e) {}
+      reject(new Error('TIMEOUT_STORAGE'));
+    }, timeoutMs);
+
+    task.on('state_changed',
+      (snap) => {
+        if (onProgress && snap.totalBytes > 0) {
+          const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
+          onProgress(pct);
+        }
+      },
+      (err) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(err);
+      },
+      async () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try {
+          const url = await fb.getDownloadURL(task.snapshot.ref);
+          resolve(url);
+        } catch (e) { reject(e); }
+      }
+    );
+  });
+}
+
+/* ============ AUTH ============ */
 async function signInWithGoogle() {
   if (!fb) { showToast('Espera un momento, Firebase cargando...'); return; }
   try {
     showLoader('Conectando con Google...');
     const provider = new fb.GoogleAuthProvider();
-    await fb.signInWithPopup(fb.auth, provider);
+    await fb.signInWithPopup(fb.auth, provider, fb.browserPopupRedirectResolver);
   } catch (err) {
     hideLoader();
-    if (err.code === 'auth/popup-closed-by-user') return;
+    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
     showToast('❌ ' + (err.message || 'Error al iniciar sesión'));
     console.error(err);
   }
@@ -780,7 +857,10 @@ async function handleAuthState(user) {
   currentUser = user;
   try {
     const ref = fb.doc(fb.db, 'users', user.uid);
-    const snap = await fb.getDoc(ref);
+    const snap = await Promise.race([
+      fb.getDoc(ref),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 6000))
+    ]);
     if (snap.exists()) {
       userProfile = snap.data();
     } else {
@@ -789,12 +869,11 @@ async function handleAuthState(user) {
         name: user.displayName || '',
         photo: user.photoURL || '',
         profileComplete: false,
-        createdAt: fb.serverTimestamp(),
       };
-      await fb.setDoc(ref, userProfile);
+      await fb.setDoc(ref, { ...userProfile, createdAt: fb.serverTimestamp() }, { merge: true }).catch(()=>{});
     }
   } catch (e) {
-    console.warn('Firestore no disponible, usando modo local:', e.message);
+    console.warn('Firestore fallback:', e.message);
     userProfile = {
       email: user.email || '',
       name: user.displayName || '',
@@ -811,8 +890,11 @@ async function handleAuthState(user) {
   }
 }
 
+/* ============ ONBOARDING ============ */
 let onbStep = 1; const onbTotal = 5;
-let onbPhotoFile = null, onbINEBase64 = null, onbGPS = null;
+let onbPhotoData = null;   // { blob, dataUrl }
+let onbINEData = null;     // { blob, dataUrl }
+let onbGPS = null;
 
 function startOnboarding() {
   $('onboarding-screen').classList.add('open');
@@ -842,6 +924,7 @@ function renderOnboarding() {
 }
 function onboardingBack() { if (onbStep > 1) { onbStep--; renderOnboarding(); } }
 function onboardingNext() {
+  if (isFinishingOnb) return;
   if (!validateOnbStep(onbStep)) return;
   if (onbStep < onbTotal) {
     onbStep++; renderOnboarding();
@@ -863,31 +946,36 @@ function validateOnbStep(step) {
     }
   }
   if (step === 4) {
-    if (!onbINEBase64) { showToast('Debes subir tu INE'); return false; }
+    if (!onbINEData) { showToast('Debes subir tu INE'); return false; }
   }
   if (step === 5) {
     if (!onbGPS) { showToast('Debes activar tu ubicación'); return false; }
   }
   return true;
 }
-function handleOnbPhoto(e) {
+
+async function handleOnbPhoto(e) {
   const file = e.target.files[0]; if (!file) return;
-  onbPhotoFile = file;
-  const reader = new FileReader();
-  reader.onload = ev => {
+  showToast('Procesando foto...');
+  onbPhotoData = await compressImage(file, 400, 0.75);
+  if (onbPhotoData) {
     const img = $('onb-photo-img');
-    img.src = ev.target.result; img.style.display = 'block';
+    img.src = onbPhotoData.dataUrl; img.style.display = 'block';
     $('onb-photo-placeholder').style.display = 'none';
-  };
-  reader.readAsDataURL(file);
+  }
 }
-function handleOnbINE(e) {
+
+async function handleOnbINE(e) {
   const file = e.target.files[0]; if (!file) return;
-  if (file.size > 5 * 1024 * 1024) { showToast('Máx 5MB'); return; }
-  onbINEBase64 = file;
-  $('ine-preview').style.display = 'block';
-  $('ine-preview').innerHTML = `✅ INE cargada: ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+  if (file.size > 8 * 1024 * 1024) { showToast('La imagen es muy grande (máx 8MB)'); return; }
+  showToast('Comprimiendo INE...');
+  onbINEData = await compressImage(file, 1000, 0.7);
+  if (onbINEData) {
+    $('ine-preview').style.display = 'block';
+    $('ine-preview').innerHTML = `✅ INE lista: ${file.name} (comprimida)`;
+  }
 }
+
 function requestOnbGPS() {
   const status = $('onb-gps-status');
   status.textContent = 'Obteniendo ubicación...';
@@ -898,40 +986,71 @@ function requestOnbGPS() {
       status.textContent = `✅ Ubicación: ${onbGPS.lat.toFixed(4)}, ${onbGPS.lng.toFixed(4)}`;
       status.style.color = 'var(--success)';
     },
-    err => { status.textContent = '❌ ' + err.message; },
-    { enableHighAccuracy: true, timeout: 10000 }
+    err => {
+      status.textContent = '⚠️ No se pudo obtener GPS. Usando ubicación por defecto.';
+      onbGPS = { lat: 20.6700, lng: -101.3469 };
+      status.style.color = 'var(--warning)';
+    },
+    { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
   );
 }
 
 async function finishOnboarding() {
   if (!fb || !currentUser) { showToast('Error: sesión no válida'); return; }
+  if (isFinishingOnb) return;
+  isFinishingOnb = true;
+  const btn = $('onb-next-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
   showLoader('Guardando tu perfil...');
+
+  const uid = currentUser.uid;
+  let photoUrl = userProfile.photo || '';
+  let inePath = '';
+
   try {
-    let photoUrl = userProfile.photo || '';
-    if (onbPhotoFile) {
-      const r = fb.storageRef(fb.storage, `users/${currentUser.uid}/profile.jpg`);
-      await fb.uploadBytes(r, onbPhotoFile);
-      photoUrl = await fb.getDownloadURL(r);
+    // 1. Foto de perfil (con timeout, fallback a DataURL en Firestore)
+    if (onbPhotoData) {
+      try {
+        $('loader-text').textContent = 'Subiendo foto de perfil...';
+        photoUrl = await uploadBlobWithTimeout(`users/${uid}/profile.jpg`, onbPhotoData.blob, 7000, (p) => {
+          $('loader-text').textContent = `Subiendo foto... ${p}%`;
+        });
+      } catch (e) {
+        console.warn('Storage foto falló, usando DataURL:', e.message);
+        photoUrl = onbPhotoData.dataUrl; // fallback garantizado
+      }
     }
-    let inePath = '';
-    if (onbINEBase64) {
-      const r = fb.storageRef(fb.storage, `ine/${currentUser.uid}/ine.jpg`);
-      await fb.uploadBytes(r, onbINEBase64);
-      inePath = `ine/${currentUser.uid}/ine.jpg`;
+
+    // 2. INE (con timeout; si falla no bloqueamos)
+    if (onbINEData) {
+      try {
+        $('loader-text').textContent = 'Subiendo INE...';
+        await uploadBlobWithTimeout(`ine/${uid}/ine.jpg`, onbINEData.blob, 7000, (p) => {
+          $('loader-text').textContent = `Subiendo INE... ${p}%`;
+        });
+        inePath = `ine/${uid}/ine.jpg`;
+      } catch (e) {
+        console.warn('Storage INE falló:', e.message);
+        inePath = 'pending_upload'; // no bloquea
+      }
     }
+
+    // 3. Guardar perfil en Firestore
+    $('loader-text').textContent = 'Guardando perfil...';
     const profileData = {
       email: currentUser.email || '',
       name: $('onb-name').value.trim(),
       phone: $('onb-phone').value.trim(),
-      photo: photoUrl,
-      inePath,
+      photo: photoUrl || '',
+      inePath: inePath,
       ineVerified: false,
-      gps: onbGPS,
+      gps: onbGPS || { lat: 20.6700, lng: -101.3469 },
       profileComplete: true,
       completedAt: fb.serverTimestamp(),
     };
-    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), profileData, { merge: true });
+    await fb.setDoc(fb.doc(fb.db, 'users', uid), profileData, { merge: true });
 
+    // 4. Guardar dirección principal
     const addressData = {
       recipient: profileData.name,
       phone: profileData.phone,
@@ -943,26 +1062,35 @@ async function finishOnboarding() {
       int: $('onb-int').value.trim(),
       cp: $('onb-cp').value.trim(),
       ref: '',
-      lat: onbGPS.lat,
-      lng: onbGPS.lng,
+      lat: profileData.gps.lat,
+      lng: profileData.gps.lng,
       isDefault: true,
       createdAt: fb.serverTimestamp(),
     };
-    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'addresses', 'default'), addressData);
-    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid), { defaultAddress: addressData });
+    await fb.setDoc(fb.doc(fb.db, 'users', uid, 'addresses', 'default'), addressData, { merge: true });
+    await fb.setDoc(fb.doc(fb.db, 'users', uid), { defaultAddress: addressData }, { merge: true });
 
     userProfile = { ...userProfile, ...profileData, defaultAddress: addressData };
+
     hideLoader();
     $('onboarding-screen').classList.remove('open');
     enterApp();
     showToast('🎉 ¡Bienvenido a Tienda Mexicana Online!');
   } catch (err) {
+    console.error('Error en finishOnboarding:', err);
     hideLoader();
-    console.error(err);
-    showToast('❌ Error al guardar: ' + err.message);
+    showToast('⚠️ Guardado parcial. Entrando...');
+    // Aun si falla algo, entramos para no dejar al usuario atrapado
+    userProfile.profileComplete = true;
+    $('onboarding-screen').classList.remove('open');
+    enterApp();
+  } finally {
+    isFinishingOnb = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🎉 Finalizar registro'; }
   }
 }
 
+/* ============ ENTER APP ============ */
 async function enterApp() {
   $('login-screen').classList.add('hidden');
   $('onboarding-screen').classList.remove('open');
@@ -974,34 +1102,35 @@ async function enterApp() {
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
     productsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderHome();
-  });
+  }, err => console.warn('Products snapshot:', err));
 
   if (unsubCart) unsubCart();
   unsubCart = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'cart'), snap => {
     cartCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     updateCartBadge();
     if ($('screen-cart').classList.contains('open')) renderCart();
-  });
+  }, err => console.warn('Cart snapshot:', err));
 
   if (unsubFavs) unsubFavs();
   unsubFavs = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'favorites'), snap => {
     favsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderHome();
     updateProfileUI();
-  });
+  }, err => console.warn('Favs snapshot:', err));
 
   if (unsubOrders) unsubOrders();
   unsubOrders = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'orders'), snap => {
     ordersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     updateProfileUI();
     if ($('screen-orders').classList.contains('open')) renderOrders();
-  });
+  }, err => console.warn('Orders snapshot:', err));
 
   renderCategories();
   updateProfileUI();
   updateCartBadge();
 }
 
+/* ============ MAPS ============ */
 let mapsLoaded = false, mapsLoading = false, mapsCallbacks = [];
 function loadGoogleMaps() {
   return new Promise((resolve, reject) => {
@@ -1045,6 +1174,7 @@ function calculateShipping(sellerLat, sellerLng, buyerLat, buyerLng) {
   return { distance, cost: distance <= 750 ? 0 : 25, isFree: distance <= 750 };
 }
 
+/* ============ HOME ============ */
 let currentCategory = 'Todas';
 function renderCategories() {
   const cats = ['Todas', 'Ropa', 'Electrónica', 'Hogar', 'Comida', 'Juguetes', 'Belleza', 'Otros'];
@@ -1094,6 +1224,7 @@ function renderHome() {
   }).join('');
 }
 
+/* ============ FAVORITOS ============ */
 async function toggleFav(id) {
   if (!fb || !currentUser) return;
   const isFav = favsCache.some(f => f.id === id);
@@ -1107,6 +1238,7 @@ async function toggleFav(id) {
   }
 }
 
+/* ============ PRODUCT DETAIL ============ */
 let currentProduct = null, detailQty = 1;
 function openProduct(id) {
   const p = productsCache.find(x => x.id === id);
@@ -1163,6 +1295,7 @@ function changeDetailQty(delta) {
   $('detail-qty').textContent = detailQty;
 }
 
+/* ============ CARRITO ============ */
 async function addToCart(id, qty) {
   if (!fb || !currentUser) return;
   const p = productsCache.find(x => x.id === id);
@@ -1269,6 +1402,7 @@ async function clearCart() {
   showToast('Carrito vaciado');
 }
 
+/* ============ CHECKOUT ============ */
 function startCheckout() {
   const addr = userProfile.defaultAddress;
   if (!addr || !addr.lat) {
@@ -1381,7 +1515,7 @@ async function initTrackingMap(order) {
   const mapDiv = $('tracking-map'); if (!mapDiv) return;
   try { await loadGoogleMaps(); }
   catch (err) {
-    mapDiv.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">⚠️ Google Maps no disponible</div>`;
+    mapDiv.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">⚠️ Google Maps no disponible (configura tu API Key)</div>`;
     return;
   }
   if (trackingMap && currentTrackingOrderId === order.orderId) { updateTrackingMap(order); return; }
@@ -1463,6 +1597,7 @@ async function refreshTrackingUI(orderId) {
   if (badge) { badge.textContent = statusLabels[order.status]; badge.className = 'order-status ' + (order.status === 'delivered' ? 'status-delivered' : 'status-way'); }
 }
 
+/* ============ LISTAS ============ */
 function renderOrders() {
   if (!ordersCache.length) {
     $('orders-body').innerHTML = `<div class="empty"><div class="empty-icon">📦</div><h3>Sin pedidos</h3><p>Aún no has realizado compras</p></div>`;
@@ -1507,15 +1642,15 @@ function renderFavs() {
   </div>`;
 }
 
-let pubPhotoFile = null;
-function previewPhoto(input) {
+/* ============ PUBLICAR ============ */
+let pubPhotoData = null;
+async function previewPhoto(input) {
   const file = input.files[0]; if (!file) return;
-  pubPhotoFile = file;
-  const reader = new FileReader();
-  reader.onload = e => {
-    $('photo-preview').innerHTML = `<img src="${e.target.result}" style="width:100%;border-radius:10px;max-height:200px;object-fit:cover">`;
-  };
-  reader.readAsDataURL(file);
+  showToast('Procesando imagen...');
+  pubPhotoData = await compressImage(file, 800, 0.75);
+  if (pubPhotoData) {
+    $('photo-preview').innerHTML = `<img src="${pubPhotoData.dataUrl}" style="width:100%;border-radius:10px;max-height:200px;object-fit:cover">`;
+  }
 }
 async function publishProduct(e) {
   e.preventDefault();
@@ -1523,10 +1658,16 @@ async function publishProduct(e) {
   showLoader('Publicando producto...');
   try {
     let photoUrl = '';
-    if (pubPhotoFile) {
-      const r = fb.storageRef(fb.storage, `products/${currentUser.uid}_${Date.now()}.jpg`);
-      await fb.uploadBytes(r, pubPhotoFile);
-      photoUrl = await fb.getDownloadURL(r);
+    if (pubPhotoData) {
+      try {
+        $('loader-text').textContent = 'Subiendo foto...';
+        photoUrl = await uploadBlobWithTimeout(`products/${currentUser.uid}_${Date.now()}.jpg`, pubPhotoData.blob, 8000, (p) => {
+          $('loader-text').textContent = `Subiendo foto... ${p}%`;
+        });
+      } catch (err) {
+        console.warn('Fallback a DataURL en producto:', err.message);
+        photoUrl = pubPhotoData.dataUrl;
+      }
     }
     const product = {
       name: $('pub-name').value,
@@ -1550,7 +1691,7 @@ async function publishProduct(e) {
     await fb.addDoc(fb.collection(fb.db, 'products'), product);
     $('publish-form').reset();
     $('photo-preview').innerHTML = '';
-    pubPhotoFile = null;
+    pubPhotoData = null;
     hideLoader();
     showToast('✅ Producto publicado');
     closeScreen('screen-publish');
@@ -1597,6 +1738,7 @@ async function deletePub(id) {
   showToast('Publicación eliminada');
 }
 
+/* ============ PERFIL ============ */
 function updateProfileUI() {
   if (!userProfile) return;
   $('profile-name').textContent = userProfile.name || 'Usuario';
@@ -1613,29 +1755,35 @@ async function saveProfile(e) {
   if (!fb || !currentUser) return;
   const name = $('edit-name').value.trim();
   const phone = $('edit-phone').value.trim();
-  await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid), { name, phone });
+  await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), { name, phone }, { merge: true });
   userProfile.name = name; userProfile.phone = phone;
   updateProfileUI();
   showToast('✅ Perfil actualizado');
   closeScreen('screen-editprofile');
 }
 
+/* ============ NOTIFICACIONES ============ */
 async function renderNotifs() {
   if (!fb || !currentUser) return;
-  const snap = await fb.getDocs(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
-  const notifs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.time?.toMillis?.() || 0) - (a.time?.toMillis?.() || 0));
-  if (!notifs.length) {
+  try {
+    const snap = await fb.getDocs(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
+    const notifs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.time?.toMillis?.() || 0) - (a.time?.toMillis?.() || 0));
+    if (!notifs.length) {
+      $('notif-body').innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><h3>Sin notificaciones</h3></div>`;
+      return;
+    }
+    $('notif-body').innerHTML = notifs.map(n => `
+      <div class="order-card">
+        <div style="font-size:14px">${n.message}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">${n.time?.toDate ? n.time.toDate().toLocaleString('es-MX') : ''}</div>
+      </div>
+    `).join('');
+  } catch(e) {
     $('notif-body').innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><h3>Sin notificaciones</h3></div>`;
-    return;
   }
-  $('notif-body').innerHTML = notifs.map(n => `
-    <div class="order-card">
-      <div style="font-size:14px">${n.message}</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:4px">${n.time?.toDate ? n.time.toDate().toLocaleString('es-MX') : ''}</div>
-    </div>
-  `).join('');
 }
 
+/* ============ DIRECCIÓN + MAPA ============ */
 let addressMap = null, addressMarker = null;
 async function initAddressMap() {
   const mapDiv = $('address-map'); mapDiv.classList.add('visible');
@@ -1685,7 +1833,7 @@ function getGPS() {
       }
     },
     err => { status.textContent = '❌ ' + err.message; },
-    { enableHighAccuracy: true, timeout: 10000 }
+    { enableHighAccuracy: true, timeout: 8000 }
   );
 }
 async function saveAddress(e) {
@@ -1700,14 +1848,15 @@ async function saveAddress(e) {
     lat: parseFloat($('addr-lat').value) || 19.3870,
     lng: parseFloat($('addr-lng').value) || -99.1680,
   };
-  await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'addresses', 'default'), { ...addr, isDefault: true });
-  await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid), { defaultAddress: addr });
+  await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'addresses', 'default'), { ...addr, isDefault: true }, { merge: true });
+  await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), { defaultAddress: addr }, { merge: true });
   userProfile.defaultAddress = addr;
   showToast('✅ Dirección guardada');
   closeScreen('screen-address');
   if (cartCache.length) setTimeout(() => openCart(), 300);
 }
 
+/* ============ SCREENS ============ */
 function openScreen(id) {
   closeAllScreens();
   $(id).classList.add('open');
@@ -1738,7 +1887,7 @@ function setNav(tab) {
   if (tab === 'home') closeAllScreens();
 }
 
-/* ==== EXPONER TODO A WINDOW ==== */
+/* ==== EXPONER A WINDOW ==== */
 window.signInWithGoogle = signInWithGoogle;
 window.logout = logout;
 window.showToast = showToast;
