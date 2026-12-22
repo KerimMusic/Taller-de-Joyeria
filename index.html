@@ -231,8 +231,9 @@
   .detail-img {
     width: 100%; aspect-ratio: 1; background: linear-gradient(135deg, #eef2f7, #dde5ee);
     display: flex; align-items: center; justify-content: center;
-    font-size: 120px; color: #9ca3af; cursor: zoom-in;
+    font-size: 120px; color: #9ca3af; cursor: zoom-in; overflow: hidden;
   }
+  .detail-img img { width: 100%; height: 100%; object-fit: cover; }
   .detail-section { padding: 16px; }
   .detail-price { font-size: 28px; font-weight: 800; color: var(--primary); margin: 8px 0; }
   .detail-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
@@ -692,9 +693,9 @@
     <div class="screen-body">
       <form id="publish-form" onsubmit="window.publishProduct(event)">
         <div class="form-group">
-          <label>Fotografía del producto</label>
-          <label class="photo-upload">📷<span style="font-size:13px">Toca para subir foto</span><input type="file" accept="image/*" onchange="window.previewPhoto(this)"></label>
-          <div id="photo-preview" style="margin-top:8px"></div>
+          <label>Fotografías del producto</label>
+          <label class="photo-upload">📷<span style="font-size:13px">Toca para subir fotos (puedes elegir varias)</span><input type="file" accept="image/*" multiple onchange="window.previewPhotos(this)"></label>
+          <div id="photos-preview" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px"></div>
         </div>
         <div class="form-group"><label>Nombre del producto *</label><input required id="pub-name" placeholder="Ej. Playera bordada"></div>
         <div class="form-row">
@@ -799,10 +800,33 @@
     <div class="screen-body" id="delivery-detail-body"></div>
   </div>
 
-  <!-- ===== NUEVA: MIS VENTAS Y PAGOS ===== -->
+  <!-- ===== MIS VENTAS Y PAGOS ===== -->
   <div class="screen" id="screen-seller">
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-seller')">←</button><h2>Mis ventas y pagos</h2></div>
     <div class="screen-body" id="seller-body"></div>
+  </div>
+
+  <!-- ===== NUEVO: MIS CHATS (LISTA) ===== -->
+  <div class="screen" id="screen-chats">
+    <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-chats')">←</button><h2>Mis chats</h2></div>
+    <div class="screen-body" id="chats-body"></div>
+  </div>
+
+  <!-- ===== NUEVO: CHAT CONVERSACIÓN (PANTALLA COMPLETA) ===== -->
+  <div class="screen" id="screen-chat" style="overflow:hidden;z-index:250">
+    <div class="screen-header" style="background:var(--primary);color:white;border-bottom:none">
+      <button class="back-btn" onclick="window.closeChat()" style="background:rgba(255,255,255,.2);color:white">←</button>
+      <div style="flex:1;min-width:0">
+        <div id="chat-title" style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Chat</div>
+        <div id="chat-subtitle" style="font-size:11px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+      </div>
+    </div>
+    <div id="chat-product-bar"></div>
+    <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;background:#e5ddd5;display:flex;flex-direction:column;gap:8px"></div>
+    <div style="padding:10px;background:white;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;padding-bottom:calc(10px + env(safe-area-inset-bottom))">
+      <textarea id="chat-input" rows="1" placeholder="Escribe un mensaje..." style="resize:none;max-height:120px;flex:1;font-size:15px" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();window.sendChatMessage()}"></textarea>
+      <button class="btn btn-primary" style="padding:10px 16px;width:auto;min-width:70px" onclick="window.sendChatMessage()">Enviar</button>
+    </div>
   </div>
 
   <!-- ===== MENÚ HAMBURGUESA (OPCIONES DEL PERFIL) ===== -->
@@ -822,6 +846,7 @@
         <button class="menu-item" onclick="window.drawerGo('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-messages')"><span class="ico">🛵</span> Pedidos por entregar <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span id="drawer-msg-badge" style="background:var(--accent);color:white;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:none">0</span><span style="color:var(--muted)">›</span></span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-seller')"><span class="ico">💰</span> Mis ventas y pagos <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-chats')"><span class="ico">💬</span> Mis chats <span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span id="drawer-chat-badge" style="background:var(--accent);color:white;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700;display:none">0</span><span style="color:var(--muted)">›</span></span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
         <button class="menu-item" onclick="window.drawerGo('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
@@ -832,7 +857,7 @@
   </aside>
 </div>
 
-<!-- ===== NUEVO: MODAL DE ACUERDOS Y CONDICIONES (COMISIÓN 16%) ===== -->
+<!-- ===== MODAL DE ACUERDOS Y CONDICIONES (COMISIÓN 16%) ===== -->
 <div id="terms-modal" class="modal-overlay" onclick="if(event.target===this)window.hideTermsModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -872,7 +897,7 @@
   </div>
 </div>
 
-<!-- ===== NUEVO: MODAL DE CUENTA BLOQUEADA ===== -->
+<!-- ===== MODAL DE CUENTA BLOQUEADA ===== -->
 <div id="blocked-modal" class="modal-overlay" onclick="if(event.target===this)window.hideBlockedModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -955,6 +980,11 @@ let productsLoaded = false;
 let messagesLoaded = false;
 let currentDeliveryMsgId = null;
 
+/* NUEVO: CHAT */
+let unsubChats = null, unsubChatMessages = null;
+let chatsCache = [], chatMessagesCache = [];
+let currentChatId = null, currentChatInfo = null;
+
 let productRandomOrder = {};
 
 const $ = id => document.getElementById(id);
@@ -972,6 +1002,11 @@ function addNotif(message) {
   if (!fb || !currentUser) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
+}
+
+function escapeHtml(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 /* ============ WHATSAPP HELPERS ============ */
@@ -1117,7 +1152,15 @@ function logout() {
     sellerStatusLoaded = false;
     salesCache = [];
     paymentsCache = [];
+    // Limpiar chat
+    if (unsubChats) { unsubChats(); unsubChats = null; }
+    if (unsubChatMessages) { unsubChatMessages(); unsubChatMessages = null; }
+    chatsCache = [];
+    chatMessagesCache = [];
+    currentChatId = null;
+    currentChatInfo = null;
     updateMessagesBadge();
+    updateChatsBadge();
     showToast('Sesión cerrada');
   });
 }
@@ -1421,7 +1464,6 @@ async function enterApp() {
     }
   }, err => { messagesLoaded = true; console.warn('Messages snapshot:', err); });
 
-  // NUEVO: suscripción al estado de vendedor (términos, balance, fecha de pago)
   if (unsubSellerStatus) unsubSellerStatus();
   unsubSellerStatus = fb.onSnapshot(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), snap => {
     sellerStatus = snap.exists() ? snap.data() : null;
@@ -1429,24 +1471,37 @@ async function enterApp() {
     if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
   }, err => { sellerStatusLoaded = true; console.warn('SellerStatus snapshot:', err); });
 
-  // NUEVO: suscripción a historial de ventas
   if (unsubSales) unsubSales();
   unsubSales = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'sales'), snap => {
     salesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
   }, err => console.warn('Sales snapshot:', err));
 
-  // NUEVO: suscripción a historial de pagos
   if (unsubPayments) unsubPayments();
   unsubPayments = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'payments'), snap => {
     paymentsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if ($('screen-seller').classList.contains('open')) renderSellerDashboard();
   }, err => console.warn('Payments snapshot:', err));
 
+  // NUEVO: suscripción a chats del usuario
+  if (unsubChats) unsubChats();
+  try {
+    const chatsQuery = fb.query(
+      fb.collection(fb.db, 'chats'),
+      fb.where('participants', 'array-contains', currentUser.uid)
+    );
+    unsubChats = fb.onSnapshot(chatsQuery, snap => {
+      chatsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateChatsBadge();
+      if ($('screen-chats').classList.contains('open')) renderChatsList();
+    }, err => console.warn('Chats snapshot:', err));
+  } catch (e) { console.warn('Chats query error:', e); }
+
   renderCategories();
   updateProfileUI();
   updateCartBadge();
   updateMessagesBadge();
+  updateChatsBadge();
 }
 
 /* ============ MAPS ============ */
@@ -1491,6 +1546,14 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
 function calculateShipping(sellerLat, sellerLng, buyerLat, buyerLng) {
   const distance = haversineMeters(sellerLat, sellerLng, buyerLat, buyerLng);
   return { distance, cost: distance <= 750 ? 0 : 25, isFree: distance <= 750 };
+}
+
+/* ============ HELPERS DE PRODUCTO (fotos múltiples) ============ */
+function getProductPhotos(p) {
+  if (!p) return [];
+  if (Array.isArray(p.photos) && p.photos.length > 0) return p.photos.filter(u => u);
+  if (p.photo) return [p.photo];
+  return [];
 }
 
 /* ============ HOME ============ */
@@ -1539,8 +1602,9 @@ function renderHome() {
 
   $('products').innerHTML = ordered.map(p => {
     const isFav = favsCache.some(f => f.id === p.id);
-    const img = p.photo
-      ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
+    const photos = getProductPhotos(p);
+    const img = photos[0]
+      ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">`
       : (p.emoji || '📦');
     return `
     <div class="card" onclick="window.openProduct('${p.id}')">
@@ -1579,11 +1643,20 @@ function openProduct(id) {
   if (!p) return;
   currentProduct = p; detailQty = 1;
   const isFav = favsCache.some(f => f.id === id);
-  const img = p.photo
-    ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
+  const photos = getProductPhotos(p);
+  const mainImg = photos[0]
+    ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">`
     : (p.emoji || '📦');
+  const thumbsHtml = photos.length > 1 ? `
+    <div style="display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:white;border-bottom:1px solid var(--border);scrollbar-width:none">
+      ${photos.map((u, i) => `<img class="detail-thumb" src="${u}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer;flex-shrink:0;border:${i===0?'2px solid var(--primary)':'2px solid transparent'}" onclick="window.switchDetailPhoto('${p.id}', ${i})">`).join('')}
+    </div>
+  ` : '';
+  const canChat = !!(p.sellerId && currentUser && p.sellerId !== currentUser.uid);
+
   $('product-detail-body').innerHTML = `
-    <div class="detail-img" onclick="window.showToast('🔍 Zoom (demo)')">${img}</div>
+    <div class="detail-img" onclick="window.showToast('🔍 Zoom (demo)')">${mainImg}</div>
+    ${thumbsHtml}
     <div class="detail-section">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
         <h1 style="font-size:20px;line-height:1.3">${p.name}</h1>
@@ -1619,6 +1692,7 @@ function openProduct(id) {
         <button class="btn btn-outline" onclick="window.addToCart('${p.id}', detailQty)">🛒 Agregar</button>
         <button class="btn btn-primary" onclick="window.buyNow('${p.id}', detailQty)">Comprar ahora</button>
       </div>
+      ${canChat ? `<button class="btn btn-outline" style="margin-top:10px;padding:12px;font-size:14px" onclick="window.openChatFromProduct('${p.id}')">💬 Pedir información al vendedor</button>` : ''}
     </div>
   `;
   openScreen('screen-product');
@@ -1627,6 +1701,19 @@ function changeDetailQty(delta) {
   const p = currentProduct; if (!p) return;
   detailQty = Math.max(1, Math.min(p.stock, detailQty + delta));
   $('detail-qty').textContent = detailQty;
+}
+function switchDetailPhoto(productId, idx) {
+  const p = productsCache.find(x => x.id === productId);
+  if (!p) return;
+  const photos = getProductPhotos(p);
+  if (!photos[idx]) return;
+  const imgEl = document.querySelector('#product-detail-body .detail-img');
+  if (imgEl) {
+    imgEl.innerHTML = `<img src="${photos[idx]}" style="width:100%;height:100%;object-fit:cover">`;
+  }
+  document.querySelectorAll('#product-detail-body .detail-thumb').forEach((el, i) => {
+    el.style.border = i === idx ? '2px solid var(--primary)' : '2px solid transparent';
+  });
 }
 
 /* ============ CARRITO ============ */
@@ -1682,9 +1769,12 @@ function renderCart() {
   const shippingCost = shippingInfo ? shippingInfo.cost : 0;
   const total = subtotal + shippingCost;
   $('cart-body').innerHTML = `
-    ${items.map(i => `
+    ${items.map(i => {
+      const photos = getProductPhotos(i.product);
+      const img = photos[0] ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">` : (i.product.emoji || '📦');
+      return `
       <div class="cart-item">
-        <div class="cart-thumb">${i.product.photo ? `<img src="${i.product.photo}" style="width:100%;height:100%;object-fit:cover">` : (i.product.emoji || '📦')}</div>
+        <div class="cart-thumb">${img}</div>
         <div class="cart-info">
           <div class="cart-name">${i.product.name}</div>
           <div class="cart-price">${money(i.product.price)}</div>
@@ -1695,8 +1785,8 @@ function renderCart() {
             <button class="trash" onclick="window.removeFromCart('${i.product.id}')">🗑️</button>
           </div>
         </div>
-      </div>
-    `).join('')}
+      </div>`;
+    }).join('')}
     <div class="summary" style="margin-top:16px">
       <div class="summary-row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
       <div class="summary-row">
@@ -1772,7 +1862,7 @@ async function confirmOrder(addr) {
         price: i.product.price,
         qty: i.qty,
         emoji: i.product.emoji || '📦',
-        photo: i.product.photo || '',
+        photo: (getProductPhotos(i.product)[0]) || '',
         desc: i.product.desc || '',
         cat: i.product.cat || '',
         cond: i.product.cond || 'new',
@@ -2017,7 +2107,8 @@ function renderFavs() {
   }
   $('favs-body').innerHTML = `<div class="grid" style="padding:0">
     ${favProducts.map(p => {
-      const img = p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦');
+      const photos = getProductPhotos(p);
+      const img = photos[0] ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦');
       return `
       <div class="card" onclick="window.openProduct('${p.id}')">
         <div class="card-img">${img}</div>
@@ -2033,22 +2124,48 @@ function renderFavs() {
   </div>`;
 }
 
-/* ============ NUEVO: ACUERDOS Y CONDICIONES DE VENTA ============ */
+/* ============ NUEVO: MÚLTIPLES FOTOS EN PUBLICAR ============ */
+let pubPhotosData = [];
+
+async function previewPhotos(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  showToast('Procesando ' + files.length + ' imagen' + (files.length > 1 ? 'es' : '') + '...');
+  for (const file of files) {
+    const data = await compressImage(file, 800, 0.75);
+    if (data) pubPhotosData.push(data);
+  }
+  renderPubPhotosPreview();
+  input.value = '';
+}
+
+function renderPubPhotosPreview() {
+  const el = $('photos-preview');
+  if (!el) return;
+  el.innerHTML = pubPhotosData.map((p, idx) => `
+    <div style="position:relative">
+      <img src="${p.dataUrl}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px">
+      <button type="button" onclick="window.removePubPhoto(${idx})" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.7);color:white;width:24px;height:24px;border-radius:50%;font-size:14px;line-height:1">✕</button>
+    </div>
+  `).join('');
+}
+
+function removePubPhoto(idx) {
+  pubPhotosData.splice(idx, 1);
+  renderPubPhotosPreview();
+}
+
+/* ============ ACUERDOS Y CONDICIONES DE VENTA ============ */
 function showTermsModal() {
   const cb = $('terms-checkbox');
   if (cb) cb.checked = false;
   $('terms-modal').classList.add('open');
 }
-function hideTermsModal() {
-  $('terms-modal').classList.remove('open');
-}
+function hideTermsModal() { $('terms-modal').classList.remove('open'); }
 
 async function acceptTerms() {
   const cb = $('terms-checkbox');
-  if (!cb || !cb.checked) {
-    showToast('⚠️ Debes aceptar los acuerdos y condiciones');
-    return;
-  }
+  if (!cb || !cb.checked) { showToast('⚠️ Debes aceptar los acuerdos y condiciones'); return; }
   if (!fb || !currentUser) return;
   try {
     showLoader('Guardando acuerdos...');
@@ -2069,7 +2186,7 @@ async function acceptTerms() {
   }
 }
 
-/* ============ NUEVO: ESTADO DE BLOQUEO ============ */
+/* ============ ESTADO DE BLOQUEO ============ */
 function isSellerBlocked() {
   if (!sellerStatus) return false;
   if (!sellerStatus.pendingBalance || sellerStatus.pendingBalance <= 0) return false;
@@ -2089,25 +2206,21 @@ function getBlockedDetails() {
 }
 
 function showBlockedModal() {
-  const { pending, dueDate, graceEnd } = getBlockedDetails();
+  const { pending, graceEnd } = getBlockedDetails();
   $('blocked-modal-body').innerHTML = `
     <p style="font-size:14px;line-height:1.6;margin-bottom:14px;text-align:center">
       Tu cuenta está bloqueada para <strong>vender</strong> porque tienes un adeudo pendiente que superó el plazo de pago.
     </p>
-
     <div style="background:#fee2e2;border-radius:10px;padding:12px;margin-bottom:14px;text-align:center">
       <div style="font-size:12px;color:#991b1b;margin-bottom:4px">Adeudo pendiente:</div>
       <div style="font-size:24px;font-weight:800;color:#991b1b">${money(pending)}</div>
     </div>
-
     ${graceEnd ? `<div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:14px">El plazo de pago venció el <strong>${graceEnd.toLocaleDateString('es-MX')}</strong></div>` : ''}
-
     <div class="modal-info-box">
       <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Deposita o transfiere a:</div>
       <div style="font-weight:800;font-size:15px">🏦 Cuenta Bancomer</div>
       <div style="font-family:monospace;font-size:14px;letter-spacing:1px;margin-top:6px;background:white;padding:10px;border-radius:8px;text-align:center;font-weight:700">${BANCOMER_ACCOUNT}</div>
     </div>
-
     <div style="font-size:13px;color:var(--muted);text-align:center">
       Puedes seguir <strong>comprando</strong> normalmente. Tu cuenta se desbloqueará cuando estés al corriente.
     </div>
@@ -2120,10 +2233,9 @@ function goToSellerDashboard() {
   setTimeout(() => openScreen('screen-seller'), 250);
 }
 
-/* ============ NUEVO: FLUJO PARA PUBLICAR (check términos + bloqueo) ============ */
+/* ============ FLUJO PARA PUBLICAR ============ */
 async function tryPublish() {
   if (!fb || !currentUser) return;
-  // Esperar a que cargue sellerStatus (hasta 3 segundos)
   for (let i = 0; i < 30 && !sellerStatusLoaded; i++) {
     await new Promise(r => setTimeout(r, 100));
   }
@@ -2138,7 +2250,7 @@ async function tryPublish() {
   openScreen('screen-publish');
 }
 
-/* ============ NUEVO: REGISTRAR VENTA (cuando se entrega un pedido) ============ */
+/* ============ REGISTRAR VENTA (al entregar) ============ */
 async function recordSale(msg) {
   if (!fb || !currentUser) return;
   const gross = Number(msg.total || 0);
@@ -2147,7 +2259,6 @@ async function recordSale(msg) {
   const net = +(gross - commission).toFixed(2);
 
   try {
-    // 1. Registro de venta
     await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'sales'), {
       orderId: msg.orderId || '',
       saleDate: fb.serverTimestamp(),
@@ -2159,7 +2270,6 @@ async function recordSale(msg) {
       paid: false,
     });
 
-    // 2. Actualizar sellerStatus
     const ref = fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main');
     const snap = await fb.getDoc(ref);
     const current = snap.exists() ? snap.data() : {};
@@ -2176,7 +2286,6 @@ async function recordSale(msg) {
       bancomerAccount: BANCOMER_ACCOUNT,
     };
 
-    // Fijar fecha de pago si no hay o si ya venció (nuevo ciclo)
     const now = new Date();
     const currentDue = toDateSafe(current.paymentDueDate);
     if (!currentDue || currentDue < now) {
@@ -2184,16 +2293,13 @@ async function recordSale(msg) {
     }
 
     await fb.setDoc(ref, updates, { merge: true });
-  } catch (e) {
-    console.warn('recordSale error:', e);
-  }
+  } catch (e) { console.warn('recordSale error:', e); }
 }
 
-/* ============ NUEVO: PANEL DE VENTAS Y PAGOS ============ */
+/* ============ PANEL DE VENTAS Y PAGOS ============ */
 function renderSellerDashboard() {
   const container = $('seller-body');
   if (!container) return;
-
   const status = sellerStatus || {};
 
   if (!status.termsAccepted) {
@@ -2274,7 +2380,6 @@ function renderSellerDashboard() {
     : '';
 
   container.innerHTML = `
-    <!-- Tarjeta de balance -->
     <div style="background:linear-gradient(135deg, var(--primary), var(--primary-dark));color:white;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)">
       <div style="font-size:13px;opacity:.85;margin-bottom:4px">Comisión pendiente de pago (16%)</div>
       <div style="font-size:32px;font-weight:800;margin-bottom:4px">${money(pending)}</div>
@@ -2291,7 +2396,6 @@ function renderSellerDashboard() {
       ` : `<div style="font-size:13px;opacity:.9;margin-top:10px">🎉 No tienes pagos pendientes</div>`}
     </div>
 
-    <!-- Estadísticas -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
       <div style="background:white;border-radius:12px;padding:14px;text-align:center;box-shadow:var(--shadow)">
         <div style="font-size:20px;font-weight:800;color:var(--primary)">${money(totalSales)}</div>
@@ -2303,7 +2407,6 @@ function renderSellerDashboard() {
       </div>
     </div>
 
-    <!-- Historial de ventas -->
     <h3 style="font-size:15px;font-weight:700;margin:16px 0 8px">📊 Historial de ventas</h3>
     ${salesHtml}
 
@@ -2317,31 +2420,23 @@ async function markAsPaid() {
   try {
     showLoader('Registrando pago...');
     const amount = sellerStatus?.pendingBalance || 0;
-
-    // 1. Registro del pago
     await fb.addDoc(fb.collection(fb.db, 'users', currentUser.uid, 'payments'), {
       amount: amount,
       date: fb.serverTimestamp(),
       method: 'Transferencia Bancomer',
       note: 'Pago de comisiones pendientes',
     });
-
-    // 2. Marcar ventas como pagadas
     for (const s of salesCache) {
       if (!s.paid) {
-        try {
-          await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sales', s.id), { paid: true });
-        } catch (e) { console.warn(e); }
+        try { await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sales', s.id), { paid: true }); }
+        catch (e) { console.warn(e); }
       }
     }
-
-    // 3. Reset del estado
     await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid, 'sellerStatus', 'main'), {
       pendingBalance: 0,
       paymentDueDate: null,
       lastPaymentAt: fb.serverTimestamp(),
     }, { merge: true });
-
     hideLoader();
     showToast('✅ Pago registrado — cuenta desbloqueada');
   } catch (e) {
@@ -2352,20 +2447,10 @@ async function markAsPaid() {
 }
 
 /* ============ PUBLICAR ============ */
-let pubPhotoData = null;
-async function previewPhoto(input) {
-  const file = input.files[0]; if (!file) return;
-  showToast('Procesando imagen...');
-  pubPhotoData = await compressImage(file, 800, 0.75);
-  if (pubPhotoData) {
-    $('photo-preview').innerHTML = `<img src="${pubPhotoData.dataUrl}" style="width:100%;border-radius:10px;max-height:200px;object-fit:cover">`;
-  }
-}
 async function publishProduct(e) {
   e.preventDefault();
   if (!fb || !currentUser) return;
 
-  // Guardia adicional: verificar términos y bloqueo
   if (!sellerStatus?.termsAccepted) {
     showToast('⚠️ Debes aceptar los acuerdos primero');
     closeScreen('screen-publish');
@@ -2381,16 +2466,19 @@ async function publishProduct(e) {
 
   showLoader('Publicando producto...');
   try {
-    let photoUrl = '';
-    if (pubPhotoData) {
-      try {
-        $('loader-text').textContent = 'Subiendo foto...';
-        photoUrl = await uploadBlobWithTimeout(`products/${currentUser.uid}_${Date.now()}.jpg`, pubPhotoData.blob, 8000, (p) => {
-          $('loader-text').textContent = `Subiendo foto... ${p}%`;
-        });
-      } catch (err) {
-        console.warn('Fallback a DataURL en producto:', err.message);
-        photoUrl = pubPhotoData.dataUrl;
+    let photoUrls = [];
+    if (pubPhotosData.length > 0) {
+      for (let i = 0; i < pubPhotosData.length; i++) {
+        try {
+          $('loader-text').textContent = `Subiendo foto ${i + 1}/${pubPhotosData.length}...`;
+          const url = await uploadBlobWithTimeout(`products/${currentUser.uid}_${Date.now()}_${i}.jpg`, pubPhotosData[i].blob, 8000, (p) => {
+            $('loader-text').textContent = `Subiendo foto ${i + 1}/${pubPhotosData.length}... ${p}%`;
+          });
+          photoUrls.push(url);
+        } catch (err) {
+          console.warn('Fallback foto', i, err.message);
+          photoUrls.push(pubPhotosData[i].dataUrl);
+        }
       }
     }
     const product = {
@@ -2402,7 +2490,8 @@ async function publishProduct(e) {
       stock: parseInt($('pub-stock').value),
       loc: $('pub-loc').value,
       delivery: $('pub-delivery').checked,
-      photo: photoUrl,
+      photo: photoUrls[0] || '',
+      photos: photoUrls,
       emoji: '📦',
       lat: userProfile.gps?.lat || 19.3870,
       lng: userProfile.gps?.lng || -99.1680,
@@ -2414,8 +2503,8 @@ async function publishProduct(e) {
     };
     await fb.addDoc(fb.collection(fb.db, 'products'), product);
     $('publish-form').reset();
-    $('photo-preview').innerHTML = '';
-    pubPhotoData = null;
+    $('photos-preview').innerHTML = '';
+    pubPhotosData = [];
     hideLoader();
     showToast('✅ Producto publicado');
     closeScreen('screen-publish');
@@ -2432,10 +2521,13 @@ function renderMyPubs() {
     $('mypubs-body').innerHTML = `<div class="empty"><div class="empty-icon">🏷️</div><h3>Sin publicaciones</h3><p>Publica tu primer producto</p></div>`;
     return;
   }
-  $('mypubs-body').innerHTML = myProducts.map(p => `
+  $('mypubs-body').innerHTML = myProducts.map(p => {
+    const photos = getProductPhotos(p);
+    const img = photos[0] ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦');
+    return `
     <div class="order-card">
       <div style="display:flex;gap:12px">
-        <div class="cart-thumb">${p.photo ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦')}</div>
+        <div class="cart-thumb">${img}</div>
         <div style="flex:1">
           <div style="font-weight:600;font-size:14px">${p.name}</div>
           <div style="color:var(--primary);font-weight:700">${money(p.price)}</div>
@@ -2446,8 +2538,8 @@ function renderMyPubs() {
         <button class="btn btn-outline" style="padding:8px;font-size:12px" onclick="window.togglePause('${p.id}')">${p.paused ? '▶️ Activar' : '⏸️ Pausar'}</button>
         <button class="btn btn-accent" style="padding:8px;font-size:12px" onclick="window.deletePub('${p.id}')">🗑️ Eliminar</button>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 async function togglePause(id) {
   if (!fb) return;
@@ -2476,21 +2568,17 @@ function updateProfileUI() {
   renderDrawer();
 }
 
-/* ============ PUBLICACIONES EN EL PERFIL (CARRUSEL) ============ */
 function renderProfilePubs() {
   const container = $('profile-pubs');
   if (!container) return;
   const myProducts = productsCache.filter(p => p.sellerId === currentUser?.uid);
-
   if (!myProducts.length) {
     container.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0;white-space:nowrap">Aún no has publicado productos</div>`;
     return;
   }
-
   container.innerHTML = myProducts.map(p => {
-    const img = p.photo
-      ? `<img src="${p.photo}" style="width:100%;height:100%;object-fit:cover">`
-      : (p.emoji || '📦');
+    const photos = getProductPhotos(p);
+    const img = photos[0] ? `<img src="${photos[0]}" style="width:100%;height:100%;object-fit:cover">` : (p.emoji || '📦');
     return `
       <div class="profile-pub-card" onclick="window.openProduct('${p.id}')">
         <div class="profile-pub-img">${img}</div>
@@ -2498,12 +2586,11 @@ function renderProfilePubs() {
           <div class="profile-pub-name">${p.name}</div>
           <div class="profile-pub-price">${money(p.price)}</div>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join('');
 }
 
-/* ============ EDITAR PERFIL (CON FOTO) ============ */
+/* ============ EDITAR PERFIL ============ */
 let editPhotoData = null;
 
 async function handleEditPhoto(e) {
@@ -2536,9 +2623,7 @@ async function saveProfile(e) {
     }
     const name = $('edit-name').value.trim();
     const phone = $('edit-phone').value.trim();
-    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), {
-      name, phone, photo: photoUrl
-    }, { merge: true });
+    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), { name, phone, photo: photoUrl }, { merge: true });
     userProfile.name = name;
     userProfile.phone = phone;
     userProfile.photo = photoUrl;
@@ -2560,16 +2645,11 @@ function sortDeliveriesFIFO(list) {
     (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0)
   );
 }
-
-function isDeliveryDone(msg) {
-  return !!(msg.delivered || msg.onWaySentAt);
-}
-
+function isDeliveryDone(msg) { return !!(msg.delivered || msg.onWaySentAt); }
 function getActiveDelivery() {
   const sorted = sortDeliveriesFIFO(messagesCache);
   return sorted.find(m => !isDeliveryDone(m)) || null;
 }
-
 function updateMessagesBadge() {
   const badge = $('drawer-msg-badge');
   if (!badge) return;
@@ -2583,16 +2663,11 @@ function updateMessagesBadge() {
     badge.style.display = 'none';
   }
 }
-
 function getItemVisual(item) {
-  if (item.photo) {
-    return `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover">`;
-  }
+  if (item.photo) return `<img src="${item.photo}" style="width:100%;height:100%;object-fit:cover">`;
   if (item.productId) {
     const prod = productsCache.find(p => p.id === item.productId);
-    if (prod?.photo) {
-      return `<img src="${prod.photo}" style="width:100%;height:100%;object-fit:cover">`;
-    }
+    if (prod?.photo) return `<img src="${prod.photo}" style="width:100%;height:100%;object-fit:cover">`;
     return prod?.emoji || item.emoji || '📦';
   }
   return item.emoji || '📦';
@@ -2679,7 +2754,6 @@ function renderMessages() {
   }).join('');
 }
 
-/* ============ DETALLE DEL PEDIDO (PANTALLA COMPLETA) ============ */
 function openDeliveryDetail(msgId) {
   currentDeliveryMsgId = msgId;
   renderDeliveryDetail(msgId);
@@ -2689,7 +2763,6 @@ function openDeliveryDetail(msgId) {
 function renderDeliveryDetail(msgId) {
   const container = $('delivery-detail-body');
   if (!container) return;
-
   const msg = messagesCache.find(m => m.id === msgId);
   if (!msg) {
     container.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><h3>Pedido no encontrado</h3></div>`;
@@ -2763,7 +2836,6 @@ function renderDeliveryDetail(msgId) {
 
   container.innerHTML = `
     <div class="delivery-detail-img">${heroVisual}</div>
-
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div>
         <div style="font-size:12px;color:var(--muted)">Pedido</div>
@@ -2771,10 +2843,8 @@ function renderDeliveryDetail(msgId) {
       </div>
       ${statusBadge}
     </div>
-
     <h3 style="font-size:15px;font-weight:700;margin-bottom:8px">🛒 Productos</h3>
     ${itemsHtml}
-
     <h3 style="font-size:15px;font-weight:700;margin:16px 0 8px">👤 Comprador</h3>
     <div style="background:white;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)">
       <div style="font-size:14px;font-weight:700;margin-bottom:6px">${msg.buyerName || 'Comprador'}</div>
@@ -2783,17 +2853,13 @@ function renderDeliveryDetail(msgId) {
         : `<div style="font-size:13px;color:var(--accent);margin-bottom:4px">⚠️ Sin teléfono registrado en su perfil</div>`}
       ${msg.buyerEmail ? `<div style="font-size:13px;color:var(--muted)">📧 ${msg.buyerEmail}</div>` : ''}
     </div>
-
     ${addressHtml}
-
     <div class="summary" style="margin-bottom:14px">
       <div class="summary-row"><span>Subtotal</span><span>${money(msg.subtotal || msg.total)}</span></div>
       <div class="summary-row total"><span>Total a cobrar</span><span>${money(msg.total)}</span></div>
     </div>
-
     ${dateStr ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📅 Pedido recibido: ${dateStr}</div>` : ''}
     ${done && doneStr ? `<div style="font-size:12px;color:var(--success);font-weight:700;margin-bottom:6px">✅ Entregado: ${doneStr}</div>` : ''}
-
     ${actionHtml}
   `;
 }
@@ -2802,30 +2868,19 @@ async function markMessagesRead() {
   if (!fb || !currentUser) return;
   const unread = messagesCache.filter(m => !m.read);
   for (const m of unread) {
-    try {
-      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', m.id), { read: true });
-    } catch(e) { console.warn(e); }
+    try { await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', m.id), { read: true }); }
+    catch(e) { console.warn(e); }
   }
 }
 
 async function sendOrderOnWay(msgId) {
   if (!fb || !currentUser) return;
-
   const active = getActiveDelivery();
-  if (!active) {
-    showToast('No hay pedidos activos');
-    return;
-  }
-  if (active.id !== msgId) {
-    showToast('🔒 Debes completar el pedido activo primero');
-    return;
-  }
+  if (!active) { showToast('No hay pedidos activos'); return; }
+  if (active.id !== msgId) { showToast('🔒 Debes completar el pedido activo primero'); return; }
 
   const phone = normalizeWhatsAppNumber(active.buyerPhone);
-  if (!phone) {
-    showToast('El comprador no tiene teléfono registrado en su perfil');
-    return;
-  }
+  if (!phone) { showToast('El comprador no tiene teléfono registrado en su perfil'); return; }
 
   const items = active.items || [];
   const productsList = items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
@@ -2835,20 +2890,272 @@ async function sendOrderOnWay(msgId) {
 
   try {
     await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
-      read: true,
-      delivered: true,
-      deliveredAt: fb.serverTimestamp(),
-      onWaySentAt: fb.serverTimestamp()
+      read: true, delivered: true, deliveredAt: fb.serverTimestamp(), onWaySentAt: fb.serverTimestamp()
     });
-
-    // NUEVO: registrar venta y comisión 16%
     try { await recordSale(active); } catch (e) { console.warn('recordSale:', e); }
-
     showToast('✅ Pedido entregado — siguiente desbloqueado');
   } catch(e) {
     console.warn(e);
     showToast('❌ Error al actualizar el pedido');
   }
+}
+
+/* ============ NUEVO: CHATS IN-APP ============ */
+function getChatId(uid1, uid2, productId) {
+  const sorted = [uid1, uid2].sort();
+  return `${productId || 'general'}__${sorted[0]}__${sorted[1]}`;
+}
+
+function updateChatsBadge() {
+  if (!currentUser) return;
+  const badge = $('drawer-chat-badge');
+  if (!badge) return;
+  const unread = chatsCache.filter(c => {
+    if (!c.lastMessageSenderId) return false;
+    if (c.lastMessageSenderId === currentUser.uid) return false;
+    const lastRead = c.lastReadBy?.[currentUser.uid];
+    if (!lastRead) return true;
+    return (c.lastMessageAt?.toMillis?.() || 0) > (lastRead?.toMillis?.() || 0);
+  }).length;
+  if (unread > 0) {
+    badge.style.display = 'inline-flex';
+    badge.textContent = unread;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+async function openChatFromProduct(productId) {
+  if (!fb || !currentUser) return;
+  const p = productsCache.find(x => x.id === productId);
+  if (!p) { showToast('Producto no encontrado'); return; }
+  if (!p.sellerId) { showToast('Este producto no tiene vendedor'); return; }
+  if (p.sellerId === currentUser.uid) { showToast('Este es tu propio producto'); return; }
+
+  const chatId = getChatId(currentUser.uid, p.sellerId, productId);
+  const myName = userProfile.name || 'Usuario';
+  const names = {};
+  names[currentUser.uid] = myName;
+  names[p.sellerId] = p.seller || 'Vendedor';
+  const photos = getProductPhotos(p);
+
+  try {
+    const chatRef = fb.doc(fb.db, 'chats', chatId);
+    const chatSnap = await fb.getDoc(chatRef);
+    const data = {
+      participants: [currentUser.uid, p.sellerId].sort(),
+      participantNames: names,
+      productId,
+      productName: p.name,
+      productPhoto: photos[0] || '',
+      productPrice: p.price,
+      buyerId: currentUser.uid,
+      sellerId: p.sellerId,
+      updatedAt: fb.serverTimestamp(),
+    };
+    if (!chatSnap.exists()) {
+      data.createdAt = fb.serverTimestamp();
+    }
+    await fb.setDoc(chatRef, data, { merge: true });
+    await openChat(chatId);
+  } catch (e) {
+    console.error(e);
+    showToast('❌ Error al abrir chat');
+  }
+}
+
+async function openChat(chatId) {
+  if (!fb || !currentUser) return;
+  let chat;
+  try {
+    const snap = await fb.getDoc(fb.doc(fb.db, 'chats', chatId));
+    if (!snap.exists()) { showToast('Chat no encontrado'); return; }
+    chat = snap.data();
+  } catch (e) { console.error(e); return; }
+
+  const otherUid = chat.participants.find(u => u !== currentUser.uid);
+  const otherName = chat.participantNames?.[otherUid] || 'Usuario';
+  currentChatId = chatId;
+  currentChatInfo = { otherUid, otherName, chat };
+
+  // Marcar como leído
+  try {
+    const updates = {};
+    updates[`lastReadBy.${currentUser.uid}`] = fb.serverTimestamp();
+    await fb.updateDoc(fb.doc(fb.db, 'chats', chatId), updates);
+  } catch (e) { /* ignore */ }
+
+  renderChatHeader();
+  renderChatProductBar();
+  showChatScreen();
+
+  if (unsubChatMessages) unsubChatMessages();
+  unsubChatMessages = fb.onSnapshot(
+    fb.collection(fb.db, 'chats', chatId, 'messages'),
+    snap => {
+      chatMessagesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      chatMessagesCache.sort((a, b) => {
+        const ta = a.createdAt?.toMillis?.() || 0;
+        const tb = b.createdAt?.toMillis?.() || 0;
+        return ta - tb;
+      });
+      renderChatMessages();
+    },
+    err => console.warn('Chat messages:', err)
+  );
+}
+
+async function openChatById(chatId) {
+  try { await openChat(chatId); }
+  catch (e) { console.error(e); showToast('❌ Error al abrir chat'); }
+}
+
+function showChatScreen() {
+  const s = $('screen-chat');
+  if (!s) return;
+  s.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  const input = $('chat-input');
+  if (input) {
+    input.style.height = 'auto';
+    input.oninput = function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    };
+  }
+  setTimeout(() => {
+    const el = $('chat-messages');
+    if (el) el.scrollTop = el.scrollHeight;
+  }, 100);
+}
+
+function hideChatScreen() {
+  const s = $('screen-chat');
+  if (!s) return;
+  s.classList.remove('open');
+  if (!document.querySelector('.screen.open')) document.body.style.overflow = '';
+  if (unsubChatMessages) { unsubChatMessages(); unsubChatMessages = null; }
+  currentChatId = null;
+  currentChatInfo = null;
+  chatMessagesCache = [];
+}
+
+function renderChatHeader() {
+  const title = $('chat-title');
+  const subtitle = $('chat-subtitle');
+  if (!title || !subtitle) return;
+  if (!currentChatInfo) { title.textContent = 'Chat'; subtitle.textContent = ''; return; }
+  title.textContent = currentChatInfo.otherName;
+  subtitle.textContent = currentChatInfo.chat?.productName || '';
+}
+
+function renderChatProductBar() {
+  const el = $('chat-product-bar');
+  if (!el) return;
+  const chat = currentChatInfo?.chat;
+  if (!chat || !chat.productId) { el.innerHTML = ''; return; }
+  const photo = chat.productPhoto
+    ? `<img src="${chat.productPhoto}" style="width:100%;height:100%;object-fit:cover">`
+    : '📦';
+  el.innerHTML = `
+    <div style="background:white;padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center">
+      <div style="width:46px;height:46px;border-radius:8px;background:linear-gradient(135deg,#eef2f7,#dde5ee);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden;flex-shrink:0">${photo}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(chat.productName || 'Producto')}</div>
+        <div style="font-size:12px;color:var(--primary);font-weight:700">${money(chat.productPrice || 0)}</div>
+      </div>
+      <button class="btn btn-outline" style="padding:8px 10px;width:auto;font-size:11px;white-space:nowrap" onclick="window.viewProductFromChat('${chat.productId}')">Ver producto</button>
+    </div>
+  `;
+}
+
+function renderChatMessages() {
+  const el = $('chat-messages');
+  if (!el) return;
+  if (!chatMessagesCache.length) {
+    el.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px">Aún no hay mensajes. Envía el primero para iniciar la conversación.</div>`;
+    return;
+  }
+  el.innerHTML = chatMessagesCache.map(m => {
+    const mine = m.senderId === currentUser.uid;
+    const time = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) : '';
+    return `
+      <div style="display:flex;${mine?'justify-content:flex-end':'justify-content:flex-start'}">
+        <div style="max-width:75%;background:${mine?'var(--primary)':'white'};color:${mine?'white':'var(--text)'};padding:8px 12px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08)">
+          <div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word">${escapeHtml(m.text)}</div>
+          <div style="font-size:10px;opacity:.7;text-align:right;margin-top:2px">${time}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+async function sendChatMessage() {
+  if (!fb || !currentUser || !currentChatId) return;
+  const input = $('chat-input');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  try {
+    await fb.addDoc(fb.collection(fb.db, 'chats', currentChatId, 'messages'), {
+      senderId: currentUser.uid,
+      senderName: userProfile.name || 'Usuario',
+      text,
+      createdAt: fb.serverTimestamp(),
+    });
+    await fb.updateDoc(fb.doc(fb.db, 'chats', currentChatId), {
+      lastMessage: text,
+      lastMessageAt: fb.serverTimestamp(),
+      lastMessageSenderId: currentUser.uid,
+      updatedAt: fb.serverTimestamp(),
+    });
+  } catch (e) {
+    console.error(e);
+    showToast('❌ Error al enviar mensaje');
+  }
+}
+
+function renderChatsList() {
+  const el = $('chats-body');
+  if (!el) return;
+  if (!chatsCache.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">💬</div><h3>Sin chats</h3><p>Los chats aparecerán aquí cuando inicies una conversación</p></div>`;
+    return;
+  }
+  const sorted = [...chatsCache].sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
+  el.innerHTML = sorted.map(c => {
+    const otherUid = c.participants.find(u => u !== currentUser.uid);
+    const otherName = c.participantNames?.[otherUid] || 'Usuario';
+    const photo = c.productPhoto
+      ? `<img src="${c.productPhoto}" style="width:100%;height:100%;object-fit:cover">`
+      : '📦';
+    const dateStr = c.updatedAt?.toDate ? c.updatedAt.toDate().toLocaleString('es-MX') : '';
+    const isUnread = c.lastMessageSenderId && c.lastMessageSenderId !== currentUser.uid && (
+      !c.lastReadBy?.[currentUser.uid] ||
+      (c.lastMessageAt?.toMillis?.() || 0) > (c.lastReadBy[currentUser.uid]?.toMillis?.() || 0)
+    );
+    return `
+      <div class="order-card" onclick="window.openChatById('${c.id}')" style="cursor:pointer;${isUnread ? 'border-left:4px solid var(--accent)' : ''}">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="cart-thumb" style="width:54px;height:54px;font-size:24px;flex-shrink:0">${photo}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(otherName)}</div>
+            <div style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.productName || 'Producto')}</div>
+            ${c.lastMessage ? `<div style="font-size:12px;color:var(--text);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.lastMessage)}</div>` : ''}
+          </div>
+          <div style="font-size:10px;color:var(--muted);text-align:right">${dateStr}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function viewProductFromChat(productId) {
+  hideChatScreen();
+  setTimeout(() => { if (productId) openProduct(productId); }, 300);
 }
 
 /* ============ NOTIFICACIONES ============ */
@@ -2965,6 +3272,7 @@ function renderDrawer() {
   if (userProfile.photo) av.innerHTML = `<img src="${userProfile.photo}">`;
   else av.textContent = (userProfile.name || 'U').charAt(0).toUpperCase();
   updateMessagesBadge();
+  updateChatsBadge();
 }
 function drawerGo(screenId) {
   closeDrawer();
@@ -2985,16 +3293,10 @@ function openScreen(id) {
   if (id === 'screen-mypubs') renderMyPubs();
   if (id === 'screen-notif') renderNotifs();
   if (id === 'screen-address') setTimeout(initAddressMap, 100);
-  if (id === 'screen-messages') {
-    renderMessages();
-    markMessagesRead();
-  }
-  if (id === 'screen-delivery-detail' && currentDeliveryMsgId) {
-    renderDeliveryDetail(currentDeliveryMsgId);
-  }
-  if (id === 'screen-seller') {
-    renderSellerDashboard();
-  }
+  if (id === 'screen-messages') { renderMessages(); markMessagesRead(); }
+  if (id === 'screen-delivery-detail' && currentDeliveryMsgId) renderDeliveryDetail(currentDeliveryMsgId);
+  if (id === 'screen-seller') renderSellerDashboard();
+  if (id === 'screen-chats') renderChatsList();
   if (id === 'screen-editprofile') {
     $('edit-name').value = userProfile.name || '';
     $('edit-phone').value = userProfile.phone || '';
@@ -3020,6 +3322,11 @@ function closeScreen(id) {
 function closeAllScreens() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('open'));
   document.body.style.overflow = '';
+  // Limpiar chat si estaba abierto
+  if (unsubChatMessages) { unsubChatMessages(); unsubChatMessages = null; }
+  currentChatId = null;
+  currentChatInfo = null;
+  chatMessagesCache = [];
 }
 function setNav(tab) {
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -3051,7 +3358,8 @@ window.startCheckout = startCheckout;
 window.openTracking = openTracking;
 window.getGPS = getGPS;
 window.saveAddress = saveAddress;
-window.previewPhoto = previewPhoto;
+window.previewPhotos = previewPhotos;
+window.removePubPhoto = removePubPhoto;
 window.publishProduct = publishProduct;
 window.togglePause = togglePause;
 window.deletePub = deletePub;
@@ -3067,7 +3375,6 @@ window.drawerGo = drawerGo;
 window.drawerLogout = drawerLogout;
 window.sendOrderOnWay = sendOrderOnWay;
 window.openDeliveryDetail = openDeliveryDetail;
-/* NUEVOS EXPORTS */
 window.tryPublish = tryPublish;
 window.showTermsModal = showTermsModal;
 window.hideTermsModal = hideTermsModal;
@@ -3077,6 +3384,13 @@ window.hideBlockedModal = hideBlockedModal;
 window.goToSellerDashboard = goToSellerDashboard;
 window.renderSellerDashboard = renderSellerDashboard;
 window.markAsPaid = markAsPaid;
+/* NUEVOS EXPORTS */
+window.switchDetailPhoto = switchDetailPhoto;
+window.openChatFromProduct = openChatFromProduct;
+window.openChatById = openChatById;
+window.sendChatMessage = sendChatMessage;
+window.closeChat = hideChatScreen;
+window.viewProductFromChat = viewProductFromChat;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
