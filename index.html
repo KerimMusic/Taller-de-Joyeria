@@ -394,6 +394,36 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .profile-pub-price { font-size: 13px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+
+  /* ===== MENÚ HAMBURGUESA (LADO DERECHO) ===== */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 300; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 290px; max-width: 84vw; background: var(--bg);
+    z-index: 310; transform: translateX(100%);
+    transition: transform .28s cubic-bezier(.4,0,.2,1);
+    display: flex; flex-direction: column; overflow-y: auto;
+    box-shadow: -4px 0 24px rgba(0,0,0,.2);
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white; padding: 26px 16px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .drawer-avatar {
+    width: 54px; height: 54px; border-radius: 50%; background: white;
+    color: var(--primary); display: flex; align-items: center; justify-content: center;
+    font-size: 21px; font-weight: 800; overflow: hidden; flex-shrink: 0;
+    border: 3px solid rgba(255,255,255,.4);
+  }
+  .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .drawer-body { padding: 12px; }
+  .drawer .menu-list { box-shadow: var(--shadow); }
 </style>
 </head>
 <body>
@@ -516,6 +546,7 @@
       <div class="header-actions">
         <button class="icon-btn" onclick="window.openScreen('screen-notif')">🔔</button>
         <button class="icon-btn" onclick="window.openCart()">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button>
+        <button class="icon-btn" onclick="window.openDrawer()" aria-label="Menú">☰</button>
       </div>
     </div>
     <div class="search-wrap"><input id="search-input" placeholder="Buscar productos, categorías..." oninput="window.renderHome()"></div>
@@ -635,16 +666,6 @@
       <div id="profile-pubs" style="display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch"></div>
     </div>
 
-    <div style="padding:0 16px 16px">
-      <div class="menu-list">
-        <button class="menu-item" onclick="window.openScreen('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.openScreen('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.openScreen('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.openScreen('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.openScreen('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
-        <button class="menu-item" onclick="window.logout()"><span class="ico">🚪</span> Cerrar sesión <span class="arrow">›</span></button>
-      </div>
-    </div>
     <div style="padding:0 16px 24px;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.1 · Firebase</div>
     <button class="back-btn" onclick="window.closeScreen('screen-profile')" style="position:absolute;top:16px;left:16px;background:rgba(255,255,255,.2);color:white">←</button>
   </div>
@@ -676,6 +697,30 @@
     <div class="screen-header"><button class="back-btn" onclick="window.closeScreen('screen-notif')">←</button><h2>Notificaciones</h2></div>
     <div class="screen-body" id="notif-body"></div>
   </div>
+
+  <!-- ===== MENÚ HAMBURGUESA (OPCIONES DEL PERFIL) ===== -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="window.closeDrawer()"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div class="drawer-avatar" id="drawer-avatar">U</div>
+      <div style="min-width:0">
+        <div id="drawer-name" style="font-weight:700;font-size:15px">Usuario</div>
+        <div id="drawer-email" style="font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">usuario@ejemplo.com</div>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="menu-list">
+        <button class="menu-item" onclick="window.drawerGo('screen-profile')"><span class="ico">👤</span> Mi perfil <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-favs')"><span class="ico">❤️</span> Mis favoritos <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-orders')"><span class="ico">📦</span> Mis pedidos <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-mypubs')"><span class="ico">🏷️</span> Mis publicaciones <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-editprofile')"><span class="ico">✏️</span> Editar perfil <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerGo('screen-address')"><span class="ico">📍</span> Mis direcciones <span class="arrow">›</span></button>
+        <button class="menu-item" onclick="window.drawerLogout()"><span class="ico">🚪</span> Cerrar sesión <span class="arrow">›</span></button>
+      </div>
+      <div style="padding:16px 0;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.1</div>
+    </div>
+  </aside>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -736,6 +781,7 @@ let fb = null, currentUser = null, userProfile = {};
 let productsCache = [], cartCache = [], favsCache = [], ordersCache = [];
 let unsubProducts = null, unsubCart = null, unsubFavs = null, unsubOrders = null;
 let isFinishingOnb = false;
+let productsLoaded = false;
 
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
@@ -754,28 +800,23 @@ function addNotif(message) {
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
 }
 
-const SEED_PRODUCTS = [
-  { id:'p1', name:'Playera bordada típica mexicana', price:350, desc:'Playera de manta con bordado artesanal hecho a mano en Puebla.', cat:'Ropa', cond:'new', stock:5, loc:'Del Valle, CDMX', lat:19.3870, lng:-99.1680, emoji:'👕', seller:'María López', rating:4.8 },
-  { id:'p2', name:'Auriculares Bluetooth', price:499, desc:'Audífonos inalámbricos con cancelación de ruido y 20h de batería.', cat:'Electrónica', cond:'new', stock:10, loc:'Roma Norte, CDMX', lat:19.4160, lng:-99.1620, emoji:'🎧', seller:'Carlos Ruiz', rating:4.5 },
-  { id:'p3', name:'Tacos de canasta (orden 5)', price:80, desc:'Sabrosos tacos de canasta recién hechos.', cat:'Comida', cond:'new', stock:20, loc:'Del Valle, CDMX', lat:19.3880, lng:-99.1670, emoji:'🌮', seller:'Taquería El Güero', rating:4.9 },
-  { id:'p4', name:'Maceta de barro artesanal', price:220, desc:'Maceta de barro cocido hecha en Oaxaca.', cat:'Hogar', cond:'new', stock:8, loc:'Narvarte, CDMX', lat:19.3900, lng:-99.1550, emoji:'🪴', seller:'Artesanías Oaxaca', rating:4.7 },
-  { id:'p5', name:'Laptop usada (como nueva)', price:6500, desc:'Laptop HP con 8GB RAM, 256GB SSD.', cat:'Electrónica', cond:'used', stock:1, loc:'Benito Juárez, CDMX', lat:19.3850, lng:-99.1700, emoji:'💻', seller:'Ana Martínez', rating:4.6 },
-  { id:'p6', name:'Café de Chiapas 500g', price:180, desc:'Café orgánico de altura, tostado medio.', cat:'Comida', cond:'new', stock:15, loc:'Coyoacán, CDMX', lat:19.3500, lng:-99.1620, emoji:'☕', seller:'Café Zapatista', rating:4.9 },
-  { id:'p7', name:'Juguete de madera didáctico', price:290, desc:'Juguete educativo de madera para niños de 3 a 6 años.', cat:'Juguetes', cond:'new', stock:6, loc:'Del Valle, CDMX', lat:19.3865, lng:-99.1690, emoji:'🧩', seller:'Juguetes Didácticos', rating:4.4 },
-  { id:'p8', name:'Crema artesanal de caléndula', price:150, desc:'Crema natural con extracto de caléndula, 100% orgánica.', cat:'Belleza', cond:'new', stock:12, loc:'Roma Sur, CDMX', lat:19.4100, lng:-99.1670, emoji:'🧴', seller:'Botánica Mx', rating:4.8 },
-];
+/* ============ PRODUCTOS DE EJEMPLO (ELIMINADOS) ============ */
+/* Ya NO se siembran productos de demostración en la base de datos.
+   Además, se eliminan los documentos de ejemplo que pudieran existir
+   de una ejecución anterior. Nada se muestra hasta que el usuario publique. */
+const LEGACY_SEED_IDS = ['p1','p2','p3','p4','p5','p6','p7','p8'];
 
-async function seedProductsIfEmpty() {
+async function cleanupLegacySeedProducts() {
   if (!fb) return;
   try {
-    const snap = await fb.getDocs(fb.collection(fb.db, 'products'));
-    if (snap.size === 0) {
-      for (const p of SEED_PRODUCTS) {
-        const { id, ...data } = p;
-        await fb.setDoc(fb.doc(fb.db, 'products', id), data);
+    for (const id of LEGACY_SEED_IDS) {
+      const ref = fb.doc(fb.db, 'products', id);
+      const snap = await fb.getDoc(ref);
+      if (snap.exists()) {
+        await fb.deleteDoc(ref);
       }
     }
-  } catch (e) { console.warn('Seed warning:', e); }
+  } catch (e) { console.warn('Cleanup warning:', e); }
 }
 
 /* ============ COMPRESIÓN DE IMÁGENES ============ */
@@ -869,6 +910,7 @@ function logout() {
   if (!fb) return;
   fb.signOut(fb.auth).then(() => {
     closeAllScreens();
+    closeDrawer();
     $('app').style.display = 'none';
     $('login-screen').classList.remove('hidden');
     showToast('Sesión cerrada');
@@ -882,6 +924,7 @@ async function handleAuthState(user) {
     $('app').style.display = 'none';
     $('onboarding-screen').classList.remove('open');
     currentUser = null; userProfile = {};
+    productsLoaded = false;
     return;
   }
   currentUser = user;
@@ -1126,14 +1169,18 @@ async function enterApp() {
   $('onboarding-screen').classList.remove('open');
   $('app').style.display = 'block';
 
-  try { await seedProductsIfEmpty(); } catch (e) { console.warn('Seed error:', e); }
+  // Limpia los productos de ejemplo del código local si existieran en Firestore
+  try { await cleanupLegacySeedProducts(); } catch (e) { console.warn('Cleanup error:', e); }
+
+  productsLoaded = false;
 
   if (unsubProducts) unsubProducts();
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
     productsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    productsLoaded = true;
     renderHome();
     if ($('screen-profile').classList.contains('open')) renderProfilePubs();
-  }, err => console.warn('Products snapshot:', err));
+  }, err => { productsLoaded = true; console.warn('Products snapshot:', err); });
 
   if (unsubCart) unsubCart();
   unsubCart = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'cart'), snap => {
@@ -1216,15 +1263,26 @@ function renderCategories() {
 function setCategory(cat) { currentCategory = cat; renderCategories(); renderHome(); }
 
 function renderHome() {
-  if (!productsCache.length && $('products').children.length === 0) {
+  // Mientras llega la primera lectura de Firestore
+  if (!productsLoaded) {
     $('products').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px"><div class="spinner" style="margin:0 auto;border-color:var(--border);border-top-color:var(--primary)"></div></div>`;
+    return;
+  }
+  // NO se muestra nada hasta que el usuario publique un producto
+  if (!productsCache.length) {
+    $('products').innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <div class="empty-icon">📦</div><h3>Aún no hay productos</h3>
+      <p>Publica tu primer producto para que aparezca aquí</p>
+    </div>`;
     return;
   }
   const q = ($('search-input').value || '').toLowerCase().trim();
   const filtered = productsCache.filter(p => {
     if (p.paused) return false;
+    // Solo se muestran productos publicados desde la app por el usuario
+    if (!currentUser || p.sellerId !== currentUser.uid) return false;
     if (currentCategory !== 'Todas' && p.cat !== currentCategory) return false;
-    if (q && !(p.name.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return false;
+    if (q && !(p.name.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q) || (p.cat||'').toLowerCase().includes(q))) return false;
     return true;
   });
   if (!filtered.length) {
@@ -1780,6 +1838,7 @@ function updateProfileUI() {
   $('stat-purchases').textContent = ordersCache.length;
   $('stat-favs').textContent = favsCache.length;
   $('stat-sales').textContent = 0;
+  renderDrawer();
 }
 
 /* ============ PUBLICACIONES EN EL PERFIL (CARRUSEL) ============ */
@@ -1915,6 +1974,35 @@ async function saveAddress(e) {
   if (cartCache.length) setTimeout(() => openCart(), 300);
 }
 
+/* ============ MENÚ HAMBURGUESA ============ */
+function openDrawer() {
+  renderDrawer();
+  $('drawer').classList.add('open');
+  $('drawer-overlay').classList.add('open');
+}
+function closeDrawer() {
+  const d = $('drawer'), o = $('drawer-overlay');
+  if (d) d.classList.remove('open');
+  if (o) o.classList.remove('open');
+}
+function renderDrawer() {
+  if (!userProfile) return;
+  const nameEl = $('drawer-name'), emailEl = $('drawer-email'), av = $('drawer-avatar');
+  if (!nameEl) return;
+  nameEl.textContent = userProfile.name || 'Usuario';
+  emailEl.textContent = userProfile.email || '';
+  if (userProfile.photo) av.innerHTML = `<img src="${userProfile.photo}">`;
+  else av.textContent = (userProfile.name || 'U').charAt(0).toUpperCase();
+}
+function drawerGo(screenId) {
+  closeDrawer();
+  setTimeout(() => openScreen(screenId), 280);
+}
+function drawerLogout() {
+  closeDrawer();
+  setTimeout(() => logout(), 280);
+}
+
 /* ============ SCREENS ============ */
 function openScreen(id) {
   closeAllScreens();
@@ -1979,6 +2067,10 @@ window.openScreen = openScreen;
 window.closeScreen = closeScreen;
 window.setNav = setNav;
 window.renderProfilePubs = renderProfilePubs;
+window.openDrawer = openDrawer;
+window.closeDrawer = closeDrawer;
+window.drawerGo = drawerGo;
+window.drawerLogout = drawerLogout;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
