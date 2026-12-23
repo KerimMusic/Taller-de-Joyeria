@@ -496,7 +496,7 @@
     cursor: pointer; accent-color: var(--primary);
   }
 
-  /* ===== NUEVO: BANNER FLOTANTE DE NOTIFICACIONES ===== */
+  /* ===== BANNER FLOTANTE DE NOTIFICACIONES ===== */
   #notif-banner {
     position: fixed;
     bottom: 78px;
@@ -545,6 +545,73 @@
     flex-shrink: 0;
   }
   #notif-banner .nb-btn:active { transform: scale(.96); }
+
+  /* ===== NUEVO: BURBUJA DE CHAT FLOTANTE (ESTILO MESSENGER) ===== */
+  #chat-bubble {
+    position: fixed;
+    right: 16px;
+    bottom: 150px;
+    z-index: 88;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0084ff, #0072e0);
+    box-shadow: 0 6px 20px rgba(0,132,255,.45), 0 2px 8px rgba(0,0,0,.15);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .15s ease, bottom .25s ease;
+    animation: chatBubbleIn .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  #chat-bubble:active { transform: scale(.9); }
+  @keyframes chatBubbleIn {
+    from { transform: scale(0) translateY(20px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  #chat-bubble .cb-icon {
+    font-size: 28px;
+    color: white;
+    line-height: 1;
+  }
+  #chat-bubble .cb-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid white;
+  }
+  #chat-bubble-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--accent);
+    color: white;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 6px;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,.3);
+  }
+  #chat-bubble .cb-pulse {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 3px solid #0084ff;
+    opacity: 0;
+    animation: cbPulse 1.8s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes cbPulse {
+    0% { transform: scale(.9); opacity: .8; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
 </style>
 </head>
 <body>
@@ -890,7 +957,7 @@
     </div>
   </aside>
 
-  <!-- ===== NUEVO: BANNER FLOTANTE DE NOTIFICACIONES ===== -->
+  <!-- BANNER FLOTANTE DE NOTIFICACIONES -->
   <div id="notif-banner" onclick="window.goToNotifs()">
     <span class="nb-icon">🔔</span>
     <div class="nb-text">
@@ -898,6 +965,13 @@
       <div class="nb-sub" id="notif-banner-sub">Toca aquí para atenderlas</div>
     </div>
     <button class="nb-btn" onclick="event.stopPropagation();window.goToNotifs()">Atender pendiente</button>
+  </div>
+
+  <!-- NUEVO: BURBUJA DE CHAT FLOTANTE ESTILO MESSENGER -->
+  <div id="chat-bubble" onclick="window.openChatBubble()">
+    <div class="cb-pulse"></div>
+    <span class="cb-icon" id="chat-bubble-icon">💬</span>
+    <span id="chat-bubble-badge">0</span>
   </div>
 </div>
 
@@ -953,7 +1027,7 @@
   </div>
 </div>
 
-<!-- ===== MODAL ENTRADA DE PALABRA CLAVE (VENDEDOR) ===== -->
+<!-- ===== MODAL ENTRADA DE PALABRA CLAVE ===== -->
 <div id="keyword-entry-modal" class="modal-overlay" onclick="if(event.target===this)window.hideKeywordEntryModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -1054,7 +1128,6 @@ let currentChatId = null, currentChatInfo = null;
 
 let pendingKeywordMsgId = null;
 
-/* NUEVO: NOTIFICACIONES */
 let notificationsCache = [];
 let notificationsLoaded = false;
 let unsubNotifications = null;
@@ -1073,18 +1146,24 @@ function showToast(msg) {
 function showLoader(text) { $('loader-text').textContent = text || 'Cargando...'; $('loader-overlay').classList.add('show'); }
 function hideLoader() { $('loader-overlay').classList.remove('show'); }
 
-function addNotif(message) {
+/* ============ NOTIFICACIONES HELPERS (CON TARGET) ============ */
+function addNotif(message, target, targetData) {
   if (!fb || !currentUser) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
-  fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
+  const data = { message, time: fb.serverTimestamp(), read: false };
+  if (target) data.target = target;
+  if (targetData) data.targetData = targetData;
+  fb.setDoc(ref, data).catch(console.error);
 }
-function notifyUser(uid, message) {
+function notifyUser(uid, message, target, targetData) {
   if (!fb || !uid) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', uid, 'notifications'));
-  fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
+  const data = { message, time: fb.serverTimestamp(), read: false };
+  if (target) data.target = target;
+  if (targetData) data.targetData = targetData;
+  fb.setDoc(ref, data).catch(console.error);
 }
 
-/* ============ NUEVO: NOTIFICACIONES (badge + banner) ============ */
 function updateNotifBadge() {
   const unread = notificationsCache.filter(n => !n.read).length;
 
@@ -1110,20 +1189,149 @@ function updateNotifBadge() {
       banner.style.display = 'none';
     }
   }
-}
-
-async function markNotifsRead() {
-  if (!fb || !currentUser) return;
-  const unread = notificationsCache.filter(n => !n.read);
-  for (const n of unread) {
-    try {
-      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'notifications', n.id), { read: true });
-    } catch(e) { console.warn('markNotifsRead:', e); }
-  }
+  // El banner afecta la posición de la burbuja de chat
+  updateChatBubble();
 }
 
 function goToNotifs() {
   openScreen('screen-notif');
+}
+
+/* ============ NUEVO: CLICK EN NOTIFICACIÓN ============ */
+async function openNotif(nId) {
+  const n = notificationsCache.find(x => x.id === nId);
+  if (!n) { showToast('Notificación no encontrada'); return; }
+
+  // Marcar como leída
+  try {
+    await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'notifications', nId), { read: true });
+  } catch (e) { console.warn('mark notif read:', e); }
+
+  // Actualizar la lista si sigue abierta
+  setTimeout(() => {
+    if ($('screen-notif').classList.contains('open')) renderNotifs();
+  }, 150);
+
+  const target = n.target;
+  const td = n.targetData || {};
+
+  // Navegar según el target
+  if (target === 'screen-chat' && td.chatId) {
+    closeScreen('screen-notif');
+    setTimeout(() => openChatById(td.chatId), 250);
+    return;
+  }
+  if (target === 'screen-orders' && td.orderId) {
+    closeScreen('screen-notif');
+    setTimeout(() => openTracking(td.orderId), 250);
+    return;
+  }
+  if (target === 'screen-messages') {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-messages'), 250);
+    return;
+  }
+  if (target === 'screen-seller') {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-seller'), 250);
+    return;
+  }
+  if (target === 'screen-chats') {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-chats'), 250);
+    return;
+  }
+  if (target === 'screen-delivery-detail' && td.messageId) {
+    closeScreen('screen-notif');
+    setTimeout(() => openDeliveryDetail(td.messageId), 250);
+    return;
+  }
+  if (target && typeof target === 'string' && target.startsWith('screen-')) {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen(target), 250);
+    return;
+  }
+
+  // Fallback: inferir por el texto del mensaje
+  const msg = (n.message || '').toLowerCase();
+  if (msg.includes('mensaje') || msg.includes('chat')) {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-chats'), 250);
+    return;
+  }
+  if (msg.includes('pedido') || msg.includes('entrega') || msg.includes('comisión') || msg.includes('comision')) {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-orders'), 250);
+    return;
+  }
+  if (msg.includes('pago') || msg.includes('comprobante')) {
+    closeScreen('screen-notif');
+    setTimeout(() => openScreen('screen-seller'), 250);
+    return;
+  }
+}
+
+/* ============ NUEVO: BURBUJA DE CHAT ESTILO MESSENGER ============ */
+function getUnreadChats() {
+  if (!currentUser) return [];
+  return chatsCache.filter(c => {
+    if (!c.lastMessageSenderId) return false;
+    if (c.lastMessageSenderId === currentUser.uid) return false;
+    const lastRead = c.lastReadBy?.[currentUser.uid];
+    if (!lastRead) return true;
+    return (c.lastMessageAt?.toMillis?.() || 0) > (lastRead?.toMillis?.() || 0);
+  });
+}
+
+function updateChatBubble() {
+  if (!currentUser) return;
+  const bubble = $('chat-bubble');
+  const badge = $('chat-bubble-badge');
+  if (!bubble) return;
+
+  const unreadChats = getUnreadChats();
+  const banner = $('notif-banner');
+  const bannerVisible = banner && banner.style.display !== 'none';
+
+  if (unreadChats.length > 0) {
+    bubble.style.display = 'flex';
+    if (badge) {
+      badge.style.display = 'flex';
+      badge.textContent = unreadChats.length > 9 ? '9+' : String(unreadChats.length);
+    }
+    // Ajustar posición si el banner está visible
+    bubble.style.bottom = bannerVisible ? '160px' : '150px';
+
+    // Mostrar avatar del remitente si hay una sola conversación
+    const iconEl = $('chat-bubble-icon');
+    if (iconEl) {
+      const mostRecent = [...unreadChats].sort((a, b) =>
+        (b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0)
+      )[0];
+      const otherUid = mostRecent?.participants?.find(u => u !== currentUser.uid);
+      // No tenemos foto del otro participante de forma directa, usar ícono
+      iconEl.textContent = '💬';
+    }
+  } else {
+    bubble.style.display = 'none';
+  }
+}
+
+async function openChatBubble() {
+  const unreadChats = getUnreadChats();
+  if (!unreadChats.length) {
+    // Sin unread: solo abrir lista
+    openScreen('screen-chats');
+    return;
+  }
+  if (unreadChats.length === 1) {
+    // Solo un chat → abrirlo directo
+    const chatId = unreadChats[0].id;
+    await openChatById(chatId);
+    return;
+  }
+  // Varios → abrir lista
+  openScreen('screen-chats');
 }
 
 function escapeHtml(s) {
@@ -1253,7 +1461,7 @@ function uploadBlobWithTimeout(path, blob, timeoutMs = 8000, onProgress) {
   });
 }
 
-/* ============ AUTH (CORREGIDO) ============ */
+/* ============ AUTH ============ */
 function isMobileDevice() {
   const ua = navigator.userAgent || '';
   if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)) return true;
@@ -1336,6 +1544,7 @@ function logout() {
     updateNotifBadge();
     updateMessagesBadge();
     updateChatsBadge();
+    updateChatBubble();
     showToast('Sesión cerrada');
   });
 }
@@ -1355,6 +1564,7 @@ async function handleAuthState(user) {
     notificationsCache = [];
     notificationsLoaded = false;
     updateNotifBadge();
+    updateChatBubble();
     return;
   }
   currentUser = user;
@@ -1673,16 +1883,17 @@ async function enterApp() {
     unsubChats = fb.onSnapshot(chatsQuery, snap => {
       chatsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       updateChatsBadge();
+      updateChatBubble();
       if ($('screen-chats').classList.contains('open')) renderChatsList();
     }, err => console.warn('Chats snapshot:', err));
   } catch (e) { console.warn('Chats query error:', e); }
 
-  // NUEVO: suscripción a notificaciones para badge y banner
   if (unsubNotifications) unsubNotifications();
   unsubNotifications = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'), snap => {
     notificationsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     notificationsLoaded = true;
     updateNotifBadge();
+    if ($('screen-notif').classList.contains('open')) renderNotifs();
   }, err => { notificationsLoaded = true; console.warn('Notifications snapshot:', err); });
 
   renderCategories();
@@ -1691,6 +1902,7 @@ async function enterApp() {
   updateMessagesBadge();
   updateChatsBadge();
   updateNotifBadge();
+  updateChatBubble();
 }
 
 /* ============ MAPS ============ */
@@ -2139,7 +2351,8 @@ async function notifySellers(order) {
         items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
       });
-      notifyUser(sellerId, `📦 Nuevo pedido #${order.orderId} de ${order.buyerName || 'Comprador'}`);
+      // NUEVO: notificación con target al vendedor
+      notifyUser(sellerId, `📦 Nuevo pedido #${order.orderId} de ${order.buyerName || 'Comprador'}`, 'screen-messages');
     } catch (e) { console.warn('No se pudo notificar al vendedor', sellerId, e); }
   }
 
@@ -2203,7 +2416,8 @@ async function updateOrderStatus(orderId, status, note) {
       tl.push({ status, note, time: new Date().toISOString() });
     }
     await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { status, timeline: tl });
-    addNotif(`📦 ${note}`);
+    // NUEVO: con target al pedido del usuario
+    addNotif(`📦 ${note}`, 'screen-orders', { orderId });
     if ($('screen-tracking').classList.contains('open')) refreshTrackingUI(orderId);
   } catch (e) { console.error(e); }
 }
@@ -3104,7 +3318,7 @@ async function markMessagesRead() {
   }
 }
 
-/* ============ CONFIRMAR ENTREGA CON PALABRA CLAVE (VENDEDOR) ============ */
+/* ============ CONFIRMAR ENTREGA CON PALABRA CLAVE ============ */
 function hideKeywordEntryModal() {
   $('keyword-entry-modal').classList.remove('open');
   pendingKeywordMsgId = null;
@@ -3178,12 +3392,13 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
     };
     try { await recordSaleForSeller(saleMsg, currentUser.uid); } catch (e) { console.warn('recordSale:', e); }
 
+    // NUEVO: notificaciones con target
     try {
-      notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`);
+      notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`, 'screen-orders', { orderId: order.orderId });
     } catch (e) { console.warn(e); }
 
     try {
-      notifyUser(currentUser.uid, `✅ Pedido #${order.orderId} entregado — comisión registrada`);
+      notifyUser(currentUser.uid, `✅ Pedido #${order.orderId} entregado — comisión registrada`, 'screen-seller');
     } catch (e) { console.warn(e); }
 
     try { await sendDeliveryChatMessage(order, msg); } catch (e) { console.warn('chat msg:', e); }
@@ -3258,20 +3473,17 @@ function getChatId(uid1, uid2, productId) {
 function updateChatsBadge() {
   if (!currentUser) return;
   const badge = $('drawer-chat-badge');
-  if (!badge) return;
-  const unread = chatsCache.filter(c => {
-    if (!c.lastMessageSenderId) return false;
-    if (c.lastMessageSenderId === currentUser.uid) return false;
-    const lastRead = c.lastReadBy?.[currentUser.uid];
-    if (!lastRead) return true;
-    return (c.lastMessageAt?.toMillis?.() || 0) > (lastRead?.toMillis?.() || 0);
-  }).length;
-  if (unread > 0) {
-    badge.style.display = 'inline-flex';
-    badge.textContent = unread;
-  } else {
-    badge.style.display = 'none';
+  const unreadChats = getUnreadChats();
+  if (badge) {
+    if (unreadChats.length > 0) {
+      badge.style.display = 'inline-flex';
+      badge.textContent = unreadChats.length;
+    } else {
+      badge.style.display = 'none';
+    }
   }
+  // Actualizar también la burbuja flotante
+  updateChatBubble();
 }
 
 async function openChatFromProduct(productId) {
@@ -3460,9 +3672,15 @@ async function sendChatMessage() {
       lastMessageSenderId: currentUser.uid,
       updatedAt: fb.serverTimestamp(),
     });
+    // NUEVO: notificación con target al chat
     if (currentChatInfo?.otherUid) {
       try {
-        notifyUser(currentChatInfo.otherUid, `💬 Nuevo mensaje de ${userProfile.name || 'Usuario'}: ${text.slice(0, 80)}${text.length > 80 ? '...' : ''}`);
+        notifyUser(
+          currentChatInfo.otherUid,
+          `💬 Nuevo mensaje de ${userProfile.name || 'Usuario'}: ${text.slice(0, 80)}${text.length > 80 ? '...' : ''}`,
+          'screen-chat',
+          { chatId: currentChatId }
+        );
       } catch (e) { console.warn(e); }
     }
   } catch (e) {
@@ -3511,25 +3729,36 @@ function viewProductFromChat(productId) {
   setTimeout(() => { if (productId) openProduct(productId); }, 300);
 }
 
-/* ============ NOTIFICACIONES ============ */
+/* ============ NOTIFICACIONES (CLICKEABLES) ============ */
 async function renderNotifs() {
-  if (!fb || !currentUser) return;
-  try {
-    const snap = await fb.getDocs(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
-    const notifs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.time?.toMillis?.() || 0) - (a.time?.toMillis?.() || 0));
-    if (!notifs.length) {
-      $('notif-body').innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><h3>Sin notificaciones</h3></div>`;
-      return;
-    }
-    $('notif-body').innerHTML = notifs.map(n => `
-      <div class="order-card" style="${n.read ? '' : 'border-left:4px solid var(--accent)'}">
-        <div style="font-size:14px">${n.message}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:4px">${n.time?.toDate ? n.time.toDate().toLocaleString('es-MX') : ''}</div>
-      </div>
-    `).join('');
-  } catch(e) {
-    $('notif-body').innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><h3>Sin notificaciones</h3></div>`;
+  if (!currentUser) return;
+  if (!notificationsLoaded) {
+    $('notif-body').innerHTML = `<div style="text-align:center;padding:40px"><div class="spinner" style="margin:0 auto;border-color:var(--border);border-top-color:var(--primary)"></div></div>`;
+    return;
   }
+  if (!notificationsCache.length) {
+    $('notif-body').innerHTML = `<div class="empty"><div class="empty-icon">🔔</div><h3>Sin notificaciones</h3></div>`;
+    return;
+  }
+  const notifs = [...notificationsCache].sort((a, b) =>
+    (b.time?.toMillis?.() || 0) - (a.time?.toMillis?.() || 0)
+  );
+  $('notif-body').innerHTML = notifs.map(n => {
+    const isUnread = !n.read;
+    const dateStr = n.time?.toDate ? n.time.toDate().toLocaleString('es-MX') : '';
+    const hasTarget = !!(n.target || n.targetData);
+    const hint = hasTarget ? `<div style="font-size:11px;color:var(--primary);font-weight:700;margin-top:6px">Toca para abrir →</div>` : '';
+    return `
+      <div class="order-card" onclick="window.openNotif('${n.id}')" style="cursor:pointer;${isUnread ? 'border-left:4px solid var(--accent);background:#fffdf5' : ''}">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+          <div style="font-size:14px;line-height:1.4">${n.message}</div>
+          ${isUnread ? '<span style="background:var(--accent);color:white;font-size:9px;padding:2px 6px;border-radius:8px;font-weight:700;flex-shrink:0">NUEVA</span>' : ''}
+        </div>
+        ${dateStr ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${dateStr}</div>` : ''}
+        ${hint}
+      </div>
+    `;
+  }).join('');
 }
 
 /* ============ DIRECCIÓN + MAPA ============ */
@@ -3627,6 +3856,7 @@ function renderDrawer() {
   updateMessagesBadge();
   updateChatsBadge();
   updateNotifBadge();
+  updateChatBubble();
 }
 function drawerGo(screenId) {
   closeDrawer();
@@ -3645,7 +3875,7 @@ function openScreen(id) {
   if (id === 'screen-favs') renderFavs();
   if (id === 'screen-orders') renderOrders();
   if (id === 'screen-mypubs') renderMyPubs();
-  if (id === 'screen-notif') { renderNotifs(); markNotifsRead(); }
+  if (id === 'screen-notif') renderNotifs();
   if (id === 'screen-address') setTimeout(initAddressMap, 100);
   if (id === 'screen-messages') { renderMessages(); markMessagesRead(); }
   if (id === 'screen-delivery-detail' && currentDeliveryMsgId) renderDeliveryDetail(currentDeliveryMsgId);
@@ -3747,10 +3977,12 @@ window.viewProductFromChat = viewProductFromChat;
 window.hideKeywordEntryModal = hideKeywordEntryModal;
 window.submitKeywordEntry = submitKeywordEntry;
 window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
-/* NUEVOS EXPORTS */
 window.updateNotifBadge = updateNotifBadge;
-window.markNotifsRead = markNotifsRead;
 window.goToNotifs = goToNotifs;
+/* NUEVOS EXPORTS */
+window.openNotif = openNotif;
+window.openChatBubble = openChatBubble;
+window.updateChatBubble = updateChatBubble;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
