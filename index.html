@@ -893,7 +893,7 @@
   </div>
 </div>
 
-<!-- ===== NUEVO: MODAL ENTRADA DE PALABRA CLAVE (VENDEDOR) ===== -->
+<!-- ===== MODAL ENTRADA DE PALABRA CLAVE (VENDEDOR) ===== -->
 <div id="keyword-entry-modal" class="modal-overlay" onclick="if(event.target===this)window.hideKeywordEntryModal()">
   <div class="modal-card">
     <div class="modal-head">
@@ -926,8 +926,8 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
   import {
-    getAuth, GoogleAuthProvider, signInWithPopup,
-    browserPopupRedirectResolver,
+    getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+    getRedirectResult, browserPopupRedirectResolver,
     onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
@@ -960,7 +960,8 @@
 
   window.FB = {
     app, analytics, auth, db, storage,
-    GoogleAuthProvider, signInWithPopup, browserPopupRedirectResolver,
+    GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+    browserPopupRedirectResolver,
     onAuthStateChanged, signOut,
     collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc,
     deleteDoc, query, where, orderBy, serverTimestamp, onSnapshot,
@@ -994,6 +995,7 @@ let currentChatId = null, currentChatInfo = null;
 let pendingKeywordMsgId = null;
 
 let productRandomOrder = {};
+let authBusy = false;
 
 const $ = id => document.getElementById(id);
 const money = n => '$' + Number(n || 0).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' MXN';
@@ -1011,8 +1013,6 @@ function addNotif(message) {
   const ref = fb.doc(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
 }
-
-/* NUEVO: Notificar a cualquier usuario */
 function notifyUser(uid, message) {
   if (!fb || !uid) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', uid, 'notifications'));
@@ -1024,7 +1024,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-/* ============ NUEVO: GENERAR PALABRA CLAVE PREDETERMINADA ============ */
+/* ============ PALABRA CLAVE PREDETERMINADA ============ */
 function generateDeliveryKeyword() {
   const words = ['SOL','LUNA','ESTRELLA','MAR','CIELO','NUBE','MANGO','ROSA','TORO','GATO','PERRO','AGUA','FUEGO','TIERRA','VIENTO','FLOR','PIEDRA','MONTE','RIO','ARBOL'];
   const word = words[Math.floor(Math.random() * words.length)];
@@ -1146,18 +1146,65 @@ function uploadBlobWithTimeout(path, blob, timeoutMs = 8000, onProgress) {
   });
 }
 
-/* ============ AUTH ============ */
+/* ============ AUTH (CORREGIDO) ============ */
+function isMobileDevice() {
+  const ua = navigator.userAgent || '';
+  if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua)) return true;
+  try {
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return true;
+  } catch (e) {}
+  return false;
+}
+
 async function signInWithGoogle() {
   if (!fb) { showToast('Espera un momento, Firebase cargando...'); return; }
+  if (authBusy) return;
+  authBusy = true;
   try {
     showLoader('Conectando con Google...');
     const provider = new fb.GoogleAuthProvider();
-    await fb.signInWithPopup(fb.auth, provider, fb.browserPopupRedirectResolver);
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    if (isMobileDevice()) {
+      // En móviles usamos redirección para evitar el error de sessionStorage
+      await fb.signInWithRedirect(fb.auth, provider);
+      // La página se recargará; el resultado se procesa en handleRedirectResult()
+    } else {
+      // En escritorio usamos popup
+      await fb.signInWithPopup(fb.auth, provider, fb.browserPopupRedirectResolver);
+    }
   } catch (err) {
     hideLoader();
-    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+    authBusy = false;
+    if (err.code === 'auth/popup-closed-by-user' ||
+        err.code === 'auth/cancelled-popup-request' ||
+        err.code === 'auth/popup-blocked') {
+      return;
+    }
+    console.error('signInWithGoogle error:', err);
     showToast('❌ ' + (err.message || 'Error al iniciar sesión'));
-    console.error(err);
+  }
+}
+
+async function handleRedirectResult() {
+  if (!fb) return;
+  try {
+    const result = await fb.getRedirectResult(fb.auth);
+    if (result && result.user) {
+      // El usuario regresó autenticado; onAuthStateChanged se encargará del resto
+      hideLoader();
+    }
+  } catch (err) {
+    hideLoader();
+    const code = (err && err.code) || '';
+    // Errores benignos: no mostrar al usuario
+    if (code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        code === 'auth/no-auth-event') {
+      return;
+    }
+    console.error('handleRedirectResult error:', err);
+    showToast('❌ ' + (err.message || 'Error al iniciar sesión'));
   }
 }
 
@@ -1189,6 +1236,7 @@ function logout() {
 
 async function handleAuthState(user) {
   hideLoader();
+  authBusy = false;
   if (!user) {
     $('login-screen').classList.remove('hidden');
     $('app').style.display = 'none';
@@ -1569,7 +1617,6 @@ function calculateShipping(sellerLat, sellerLng, buyerLat, buyerLng) {
   return { distance, cost: distance <= 750 ? 0 : 25, isFree: distance <= 750 };
 }
 
-/* ============ HELPERS DE PRODUCTO ============ */
 function getProductPhotos(p) {
   if (!p) return [];
   if (Array.isArray(p.photos) && p.photos.length > 0) return p.photos.filter(u => u);
@@ -1972,7 +2019,6 @@ async function notifySellers(order) {
         items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
       });
-      // NUEVO: notificar al vendedor
       notifyUser(sellerId, `📦 Nuevo pedido #${order.orderId} de ${order.buyerName || 'Comprador'}`);
     } catch (e) { console.warn('No se pudo notificar al vendedor', sellerId, e); }
   }
@@ -1995,14 +2041,13 @@ function simulateOrderProgress(orderId, order) {
   ];
   steps.forEach(s => setTimeout(() => updateOrderStatus(orderId, s.status, s.note), s.delay));
 
-  // Último paso: solo auto-confirmar si NO hay keyword (si hay, esperar al vendedor)
   setTimeout(async () => {
     try {
       const snap = await fb.getDoc(fb.doc(fb.db, 'orders', orderId));
       if (snap.exists()) {
         const data = snap.data();
         if (data.deliveryKeyword && data.status !== 'delivered') {
-          return; // esperar confirmación del vendedor
+          return;
         }
       }
       updateOrderStatus(orderId, 'delivered', '✅ Pedido entregado');
@@ -2102,7 +2147,6 @@ async function renderTracking(orderId) {
     eta = Math.max(1, Math.round(remaining / 250));
   }
 
-  // NUEVO: mostrar keyword al comprador (no al vendedor)
   const showKeywordToBuyer = (
     order.deliveryKeyword &&
     order.status !== 'delivered' &&
@@ -2325,7 +2369,7 @@ async function tryPublish() {
   openScreen('screen-publish');
 }
 
-/* ============ REGISTRAR VENTA (VENDEDOR) ============ */
+/* ============ REGISTRAR VENTA ============ */
 async function recordSaleForSeller(msg, sellerId) {
   if (!fb || !sellerId) return;
   const gross = Number(msg.total || 0);
@@ -3006,7 +3050,6 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
       read: true,
     });
 
-    // Registrar venta
     const saleMsg = {
       orderId: order.orderId,
       buyerName: order.buyerName || '',
@@ -3015,17 +3058,14 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
     };
     try { await recordSaleForSeller(saleMsg, currentUser.uid); } catch (e) { console.warn('recordSale:', e); }
 
-    // Notificar al comprador
     try {
       notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`);
     } catch (e) { console.warn(e); }
 
-    // Notificar al vendedor
     try {
       notifyUser(currentUser.uid, `✅ Pedido #${order.orderId} entregado — comisión registrada`);
     } catch (e) { console.warn(e); }
 
-    // Enviar mensaje interno al comprador
     try { await sendDeliveryChatMessage(order, msg); } catch (e) { console.warn('chat msg:', e); }
 
     hideLoader();
@@ -3041,7 +3081,6 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
   }
 }
 
-/* NUEVO: Enviar mensaje interno (chat) al comprador tras confirmar entrega */
 async function sendDeliveryChatMessage(order, msg) {
   if (!fb || !currentUser) return;
   const firstItem = (order.items || [])[0];
@@ -3301,7 +3340,6 @@ async function sendChatMessage() {
       lastMessageSenderId: currentUser.uid,
       updatedAt: fb.serverTimestamp(),
     });
-    // NUEVO: notificar al destinatario
     if (currentChatInfo?.otherUid) {
       try {
         notifyUser(currentChatInfo.otherUid, `💬 Nuevo mensaje de ${userProfile.name || 'Usuario'}: ${text.slice(0, 80)}${text.length > 80 ? '...' : ''}`);
@@ -3584,7 +3622,6 @@ window.openChatById = openChatById;
 window.sendChatMessage = sendChatMessage;
 window.closeChat = hideChatScreen;
 window.viewProductFromChat = viewProductFromChat;
-/* NUEVOS EXPORTS */
 window.hideKeywordEntryModal = hideKeywordEntryModal;
 window.submitKeywordEntry = submitKeywordEntry;
 window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
@@ -3592,6 +3629,9 @@ window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
   fb = window.FB;
+  // 1) Primero procesar resultado de redirect (si venimos de Google en móvil)
+  handleRedirectResult();
+  // 2) Luego suscribirse al estado de autenticación
   fb.onAuthStateChanged(fb.auth, handleAuthState);
 });
 </script>
