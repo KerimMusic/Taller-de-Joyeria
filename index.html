@@ -546,7 +546,7 @@
   }
   #notif-banner .nb-btn:active { transform: scale(.96); }
 
-  /* ===== NUEVO: BURBUJA DE CHAT FLOTANTE (ESTILO MESSENGER) ===== */
+  /* ===== BURBUJA DE CHAT FLOTANTE (ESTILO MESSENGER) ===== */
   #chat-bubble {
     position: fixed;
     right: 16px;
@@ -967,7 +967,7 @@
     <button class="nb-btn" onclick="event.stopPropagation();window.goToNotifs()">Atender pendiente</button>
   </div>
 
-  <!-- NUEVO: BURBUJA DE CHAT FLOTANTE ESTILO MESSENGER -->
+  <!-- BURBUJA DE CHAT FLOTANTE ESTILO MESSENGER -->
   <div id="chat-bubble" onclick="window.openChatBubble()">
     <div class="cb-pulse"></div>
     <span class="cb-icon" id="chat-bubble-icon">💬</span>
@@ -1146,7 +1146,7 @@ function showToast(msg) {
 function showLoader(text) { $('loader-text').textContent = text || 'Cargando...'; $('loader-overlay').classList.add('show'); }
 function hideLoader() { $('loader-overlay').classList.remove('show'); }
 
-/* ============ NOTIFICACIONES HELPERS (CON TARGET) ============ */
+/* ============ NOTIFICACIONES HELPERS ============ */
 function addNotif(message, target, targetData) {
   if (!fb || !currentUser) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'));
@@ -1189,25 +1189,20 @@ function updateNotifBadge() {
       banner.style.display = 'none';
     }
   }
-  // El banner afecta la posición de la burbuja de chat
   updateChatBubble();
 }
 
-function goToNotifs() {
-  openScreen('screen-notif');
-}
+function goToNotifs() { openScreen('screen-notif'); }
 
-/* ============ NUEVO: CLICK EN NOTIFICACIÓN ============ */
+/* ============ CLICK EN NOTIFICACIÓN ============ */
 async function openNotif(nId) {
   const n = notificationsCache.find(x => x.id === nId);
   if (!n) { showToast('Notificación no encontrada'); return; }
 
-  // Marcar como leída
   try {
     await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'notifications', nId), { read: true });
   } catch (e) { console.warn('mark notif read:', e); }
 
-  // Actualizar la lista si sigue abierta
   setTimeout(() => {
     if ($('screen-notif').classList.contains('open')) renderNotifs();
   }, 150);
@@ -1215,7 +1210,6 @@ async function openNotif(nId) {
   const target = n.target;
   const td = n.targetData || {};
 
-  // Navegar según el target
   if (target === 'screen-chat' && td.chatId) {
     closeScreen('screen-notif');
     setTimeout(() => openChatById(td.chatId), 250);
@@ -1252,7 +1246,6 @@ async function openNotif(nId) {
     return;
   }
 
-  // Fallback: inferir por el texto del mensaje
   const msg = (n.message || '').toLowerCase();
   if (msg.includes('mensaje') || msg.includes('chat')) {
     closeScreen('screen-notif');
@@ -1271,7 +1264,7 @@ async function openNotif(nId) {
   }
 }
 
-/* ============ NUEVO: BURBUJA DE CHAT ESTILO MESSENGER ============ */
+/* ============ BURBUJA DE CHAT ESTILO MESSENGER ============ */
 function getUnreadChats() {
   if (!currentUser) return [];
   return chatsCache.filter(c => {
@@ -1299,19 +1292,7 @@ function updateChatBubble() {
       badge.style.display = 'flex';
       badge.textContent = unreadChats.length > 9 ? '9+' : String(unreadChats.length);
     }
-    // Ajustar posición si el banner está visible
     bubble.style.bottom = bannerVisible ? '160px' : '150px';
-
-    // Mostrar avatar del remitente si hay una sola conversación
-    const iconEl = $('chat-bubble-icon');
-    if (iconEl) {
-      const mostRecent = [...unreadChats].sort((a, b) =>
-        (b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0)
-      )[0];
-      const otherUid = mostRecent?.participants?.find(u => u !== currentUser.uid);
-      // No tenemos foto del otro participante de forma directa, usar ícono
-      iconEl.textContent = '💬';
-    }
   } else {
     bubble.style.display = 'none';
   }
@@ -1320,17 +1301,14 @@ function updateChatBubble() {
 async function openChatBubble() {
   const unreadChats = getUnreadChats();
   if (!unreadChats.length) {
-    // Sin unread: solo abrir lista
     openScreen('screen-chats');
     return;
   }
   if (unreadChats.length === 1) {
-    // Solo un chat → abrirlo directo
     const chatId = unreadChats[0].id;
     await openChatById(chatId);
     return;
   }
-  // Varios → abrir lista
   openScreen('screen-chats');
 }
 
@@ -2351,7 +2329,6 @@ async function notifySellers(order) {
         items: sellerItems.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
         total: sellerItems.reduce((s, i) => s + i.price * i.qty, 0),
       });
-      // NUEVO: notificación con target al vendedor
       notifyUser(sellerId, `📦 Nuevo pedido #${order.orderId} de ${order.buyerName || 'Comprador'}`, 'screen-messages');
     } catch (e) { console.warn('No se pudo notificar al vendedor', sellerId, e); }
   }
@@ -2416,7 +2393,6 @@ async function updateOrderStatus(orderId, status, note) {
       tl.push({ status, note, time: new Date().toISOString() });
     }
     await fb.updateDoc(fb.doc(fb.db, 'orders', orderId), { status, timeline: tl });
-    // NUEVO: con target al pedido del usuario
     addNotif(`📦 ${note}`, 'screen-orders', { orderId });
     if ($('screen-tracking').classList.contains('open')) refreshTrackingUI(orderId);
   } catch (e) { console.error(e); }
@@ -3263,6 +3239,9 @@ function renderDeliveryDetail(msgId) {
         <button class="btn btn-primary" style="padding:16px;font-size:16px" onclick="window.sendOrderOnWay('${msg.id}')">
           🔑 CONFIRMAR ENTREGA
         </button>
+        <button class="btn btn-outline" style="padding:14px;font-size:14px;margin-top:10px;border-color:#92400e;color:#92400e" onclick="window.deliverLater('${msg.id}')">
+          ⏰ ENTREGAR DESPUÉS
+        </button>
       </div>
     `;
   } else if (isBlocked) {
@@ -3392,7 +3371,6 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
     };
     try { await recordSaleForSeller(saleMsg, currentUser.uid); } catch (e) { console.warn('recordSale:', e); }
 
-    // NUEVO: notificaciones con target
     try {
       notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`, 'screen-orders', { orderId: order.orderId });
     } catch (e) { console.warn(e); }
@@ -3464,6 +3442,183 @@ async function sendDeliveryChatMessage(order, msg) {
   });
 }
 
+/* ============ NUEVO: ENTREGAR DESPUÉS ============ */
+async function deliverLater(msgId) {
+  if (!fb || !currentUser) return;
+  const msg = messagesCache.find(m => m.id === msgId);
+  if (!msg) { showToast('Pedido no encontrado'); return; }
+  if (!msg.orderId) { showToast('Pedido sin referencia de orden'); return; }
+
+  const active = getActiveDelivery();
+  if (!active || active.id !== msgId) {
+    showToast('🔒 Debes completar el pedido activo primero');
+    return;
+  }
+
+  if (!confirm('¿Marcar como "nadie salió" y avisar al comprador en el chat?')) return;
+
+  try {
+    showLoader('Avisando al comprador...');
+
+    const orderSnap = await fb.getDoc(fb.doc(fb.db, 'orders', msg.orderId));
+    if (!orderSnap.exists()) { hideLoader(); showToast('Orden no encontrada'); return; }
+    const order = orderSnap.data();
+
+    const buyerId = order.buyerId;
+    const sellerId = currentUser.uid;
+    const firstItem = (order.items || [])[0];
+    const productId = firstItem?.productId || '';
+
+    const chatId = getChatId(buyerId, sellerId, productId);
+    const chatRef = fb.doc(fb.db, 'chats', chatId);
+    const chatSnap = await fb.getDoc(chatRef);
+
+    const chatData = {
+      participants: [buyerId, sellerId].sort(),
+      participantNames: {
+        [buyerId]: order.buyerName || 'Comprador',
+        [sellerId]: userProfile.name || 'Vendedor'
+      },
+      productId,
+      productName: firstItem?.name || 'Producto',
+      productPhoto: firstItem?.photo || '',
+      productPrice: firstItem?.price || 0,
+      buyerId,
+      sellerId,
+      updatedAt: fb.serverTimestamp(),
+    };
+    if (!chatSnap.exists()) chatData.createdAt = fb.serverTimestamp();
+    await fb.setDoc(chatRef, chatData, { merge: true });
+
+    const messageText = `🚚 Estuve en tu domicilio pero no salió nadie o no se encontró a nadie. ¿Podemos reprogramar la entrega?`;
+
+    await fb.addDoc(fb.collection(fb.db, 'chats', chatId, 'messages'), {
+      senderId: currentUser.uid,
+      senderName: userProfile.name || 'Vendedor',
+      text: messageText,
+      type: 'delivery_failed',
+      orderId: msg.orderId,
+      messageId: msgId,
+      createdAt: fb.serverTimestamp(),
+    });
+
+    await fb.updateDoc(chatRef, {
+      lastMessage: messageText,
+      lastMessageAt: fb.serverTimestamp(),
+      lastMessageSenderId: currentUser.uid,
+      updatedAt: fb.serverTimestamp(),
+    });
+
+    try {
+      notifyUser(
+        buyerId,
+        `🚚 El vendedor intentó entregar tu pedido #${msg.orderId} pero no salió nadie.`,
+        'screen-chat',
+        { chatId }
+      );
+    } catch (e) { console.warn('notify buyer:', e); }
+
+    hideLoader();
+    showToast('✅ Aviso enviado al comprador');
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+}
+
+/* ============ NUEVO: RESPUESTA DEL COMPRADOR ============ */
+async function buyerDeliverTomorrow(msgId) {
+  if (!fb || !currentUser || !currentChatId) return;
+  try {
+    showLoader('Enviando respuesta...');
+
+    await fb.updateDoc(fb.doc(fb.db, 'chats', currentChatId, 'messages', msgId), {
+      buyerResponse: 'Sí, entregar mañana'
+    });
+
+    const text = `✅ Sí, acepto la entrega mañana.`;
+    await fb.addDoc(fb.collection(fb.db, 'chats', currentChatId, 'messages'), {
+      senderId: currentUser.uid,
+      senderName: userProfile.name || 'Comprador',
+      text,
+      createdAt: fb.serverTimestamp(),
+    });
+    await fb.updateDoc(fb.doc(fb.db, 'chats', currentChatId), {
+      lastMessage: text,
+      lastMessageAt: fb.serverTimestamp(),
+      lastMessageSenderId: currentUser.uid,
+      updatedAt: fb.serverTimestamp(),
+    });
+
+    if (currentChatInfo?.otherUid) {
+      try {
+        notifyUser(
+          currentChatInfo.otherUid,
+          `📅 El comprador aceptó la entrega mañana: ${text}`,
+          'screen-chat',
+          { chatId: currentChatId }
+        );
+      } catch (e) { console.warn(e); }
+    }
+
+    hideLoader();
+    showToast('✅ Respuesta enviada');
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+}
+
+async function buyerSetNewDate(msgId) {
+  if (!fb || !currentUser || !currentChatId) return;
+
+  const newDate = prompt('¿Qué día y hora prefieres para la nueva entrega? (ej: "Mañana 3pm", "Viernes 10am")');
+  if (!newDate || !newDate.trim()) return;
+  const trimmedDate = newDate.trim();
+
+  try {
+    showLoader('Enviando respuesta...');
+
+    await fb.updateDoc(fb.doc(fb.db, 'chats', currentChatId, 'messages', msgId), {
+      buyerResponse: `Nueva fecha: ${trimmedDate}`
+    });
+
+    const text = `🗓️ Propongo nueva fecha de entrega: ${trimmedDate}`;
+    await fb.addDoc(fb.collection(fb.db, 'chats', currentChatId, 'messages'), {
+      senderId: currentUser.uid,
+      senderName: userProfile.name || 'Comprador',
+      text,
+      createdAt: fb.serverTimestamp(),
+    });
+    await fb.updateDoc(fb.doc(fb.db, 'chats', currentChatId), {
+      lastMessage: text,
+      lastMessageAt: fb.serverTimestamp(),
+      lastMessageSenderId: currentUser.uid,
+      updatedAt: fb.serverTimestamp(),
+    });
+
+    if (currentChatInfo?.otherUid) {
+      try {
+        notifyUser(
+          currentChatInfo.otherUid,
+          `🗓️ El comprador propuso nueva fecha: ${trimmedDate}`,
+          'screen-chat',
+          { chatId: currentChatId }
+        );
+      } catch (e) { console.warn(e); }
+    }
+
+    hideLoader();
+    showToast('✅ Propuesta enviada');
+  } catch (e) {
+    hideLoader();
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+}
+
 /* ============ CHATS IN-APP ============ */
 function getChatId(uid1, uid2, productId) {
   const sorted = [uid1, uid2].sort();
@@ -3482,7 +3637,6 @@ function updateChatsBadge() {
       badge.style.display = 'none';
     }
   }
-  // Actualizar también la burbuja flotante
   updateChatBubble();
 }
 
@@ -3639,6 +3793,46 @@ function renderChatMessages() {
   el.innerHTML = chatMessagesCache.map(m => {
     const mine = m.senderId === currentUser.uid;
     const time = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit'}) : '';
+
+    // Mensaje especial: intento de entrega fallido
+    if (m.type === 'delivery_failed') {
+      const chatBuyerId = currentChatInfo?.chat?.buyerId;
+      const isBuyer = (chatBuyerId && currentUser.uid === chatBuyerId) ||
+                      (!chatBuyerId && currentUser.uid !== m.senderId);
+      const hasResponse = !!m.buyerResponse;
+
+      let buttonsHtml = '';
+      if (isBuyer && !hasResponse) {
+        buttonsHtml = `
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-primary" style="padding:10px;font-size:13px" onclick="window.buyerDeliverTomorrow('${m.id}')">
+              📅 Sí, entregar mañana
+            </button>
+            <button class="btn btn-outline" style="padding:10px;font-size:13px;background:white;border-color:#92400e;color:#92400e" onclick="window.buyerSetNewDate('${m.id}')">
+              🗓️ Establecer fecha de entrega nueva
+            </button>
+          </div>
+        `;
+      } else if (hasResponse) {
+        buttonsHtml = `
+          <div style="margin-top:10px;background:rgba(255,255,255,.6);padding:8px 10px;border-radius:8px;font-size:12px;color:#065f46;font-weight:700;text-align:center">
+            ✅ Respuesta del comprador: ${escapeHtml(m.buyerResponse)}
+          </div>
+        `;
+      }
+
+      return `
+        <div style="display:flex;justify-content:center">
+          <div style="max-width:92%;background:#fef3c7;color:#92400e;padding:14px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);border:2px dashed #d4a017">
+            <div style="font-size:13px;font-weight:800;text-align:center;margin-bottom:8px">🚚 Intento de entrega fallido</div>
+            <div style="font-size:14px;line-height:1.4;white-space:pre-wrap;word-break:break-word">${escapeHtml(m.text)}</div>
+            ${buttonsHtml}
+            <div style="font-size:10px;opacity:.7;text-align:right;margin-top:6px">${time}</div>
+          </div>
+        </div>
+      `;
+    }
+
     return `
       <div style="display:flex;${mine?'justify-content:flex-end':'justify-content:flex-start'}">
         <div style="max-width:75%;background:${mine?'var(--primary)':'white'};color:${mine?'white':'var(--text)'};padding:8px 12px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08)">
@@ -3672,7 +3866,6 @@ async function sendChatMessage() {
       lastMessageSenderId: currentUser.uid,
       updatedAt: fb.serverTimestamp(),
     });
-    // NUEVO: notificación con target al chat
     if (currentChatInfo?.otherUid) {
       try {
         notifyUser(
@@ -3729,7 +3922,7 @@ function viewProductFromChat(productId) {
   setTimeout(() => { if (productId) openProduct(productId); }, 300);
 }
 
-/* ============ NOTIFICACIONES (CLICKEABLES) ============ */
+/* ============ NOTIFICACIONES ============ */
 async function renderNotifs() {
   if (!currentUser) return;
   if (!notificationsLoaded) {
@@ -3979,10 +4172,13 @@ window.submitKeywordEntry = submitKeywordEntry;
 window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
 window.updateNotifBadge = updateNotifBadge;
 window.goToNotifs = goToNotifs;
-/* NUEVOS EXPORTS */
 window.openNotif = openNotif;
 window.openChatBubble = openChatBubble;
 window.updateChatBubble = updateChatBubble;
+/* NUEVOS EXPORTS */
+window.deliverLater = deliverLater;
+window.buyerDeliverTomorrow = buyerDeliverTomorrow;
+window.buyerSetNewDate = buyerSetNewDate;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
