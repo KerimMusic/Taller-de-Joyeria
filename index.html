@@ -495,6 +495,56 @@
     width: 22px; height: 22px; flex-shrink: 0; margin-top: 1px;
     cursor: pointer; accent-color: var(--primary);
   }
+
+  /* ===== NUEVO: BANNER FLOTANTE DE NOTIFICACIONES ===== */
+  #notif-banner {
+    position: fixed;
+    bottom: 78px;
+    left: 12px;
+    right: 12px;
+    z-index: 95;
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 2px solid var(--warning);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 6px 24px rgba(245,158,11,.35);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    animation: notifBannerIn .35s ease;
+  }
+  @keyframes notifBannerIn {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  #notif-banner .nb-icon {
+    font-size: 24px;
+    flex-shrink: 0;
+    animation: nbPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes nbPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  #notif-banner .nb-text { flex: 1; min-width: 0; }
+  #notif-banner .nb-title {
+    font-size: 14px; font-weight: 800; color: #92400e;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #notif-banner .nb-sub {
+    font-size: 12px; color: #92400e; opacity: .85;
+  }
+  #notif-banner .nb-btn {
+    background: var(--warning);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #notif-banner .nb-btn:active { transform: scale(.96); }
 </style>
 </head>
 <body>
@@ -615,7 +665,7 @@
     <div class="header-top">
       <div class="logo"><div class="logo-icon">🇲🇽</div><span>Tienda Mexicana</span></div>
       <div class="header-actions">
-        <button class="icon-btn" onclick="window.openScreen('screen-notif')">🔔</button>
+        <button class="icon-btn" onclick="window.openScreen('screen-notif')">🔔<span class="badge" id="notif-badge" style="display:none">0</span></button>
         <button class="icon-btn" onclick="window.openCart()">🛒<span class="badge" id="cart-badge" style="display:none">0</span></button>
         <button class="icon-btn" onclick="window.openDrawer()" aria-label="Menú">☰</button>
       </div>
@@ -839,6 +889,16 @@
       <div style="padding:16px 0;font-size:12px;color:var(--muted);text-align:center">Tienda Mexicana Online v2.1</div>
     </div>
   </aside>
+
+  <!-- ===== NUEVO: BANNER FLOTANTE DE NOTIFICACIONES ===== -->
+  <div id="notif-banner" onclick="window.goToNotifs()">
+    <span class="nb-icon">🔔</span>
+    <div class="nb-text">
+      <div class="nb-title" id="notif-banner-title">Notificaciones pendientes</div>
+      <div class="nb-sub" id="notif-banner-sub">Toca aquí para atenderlas</div>
+    </div>
+    <button class="nb-btn" onclick="event.stopPropagation();window.goToNotifs()">Atender pendiente</button>
+  </div>
 </div>
 
 <!-- ===== MODAL DE ACUERDOS Y CONDICIONES ===== -->
@@ -994,6 +1054,11 @@ let currentChatId = null, currentChatInfo = null;
 
 let pendingKeywordMsgId = null;
 
+/* NUEVO: NOTIFICACIONES */
+let notificationsCache = [];
+let notificationsLoaded = false;
+let unsubNotifications = null;
+
 let productRandomOrder = {};
 let authBusy = false;
 
@@ -1017,6 +1082,48 @@ function notifyUser(uid, message) {
   if (!fb || !uid) return;
   const ref = fb.doc(fb.collection(fb.db, 'users', uid, 'notifications'));
   fb.setDoc(ref, { message, time: fb.serverTimestamp(), read: false }).catch(console.error);
+}
+
+/* ============ NUEVO: NOTIFICACIONES (badge + banner) ============ */
+function updateNotifBadge() {
+  const unread = notificationsCache.filter(n => !n.read).length;
+
+  const badge = $('notif-badge');
+  if (badge) {
+    if (unread > 0) {
+      badge.style.display = 'flex';
+      badge.textContent = unread > 99 ? '99+' : String(unread);
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  const banner = $('notif-banner');
+  if (banner) {
+    if (unread > 0) {
+      const titleEl = $('notif-banner-title');
+      const subEl = $('notif-banner-sub');
+      if (titleEl) titleEl.textContent = `Tienes ${unread} notificación${unread === 1 ? '' : 'es'} pendiente${unread === 1 ? '' : 's'}`;
+      if (subEl) subEl.textContent = 'Toca aquí para atenderlas';
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
+
+async function markNotifsRead() {
+  if (!fb || !currentUser) return;
+  const unread = notificationsCache.filter(n => !n.read);
+  for (const n of unread) {
+    try {
+      await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'notifications', n.id), { read: true });
+    } catch(e) { console.warn('markNotifsRead:', e); }
+  }
+}
+
+function goToNotifs() {
+  openScreen('screen-notif');
 }
 
 function escapeHtml(s) {
@@ -1166,11 +1273,8 @@ async function signInWithGoogle() {
     provider.setCustomParameters({ prompt: 'select_account' });
 
     if (isMobileDevice()) {
-      // En móviles usamos redirección para evitar el error de sessionStorage
       await fb.signInWithRedirect(fb.auth, provider);
-      // La página se recargará; el resultado se procesa en handleRedirectResult()
     } else {
-      // En escritorio usamos popup
       await fb.signInWithPopup(fb.auth, provider, fb.browserPopupRedirectResolver);
     }
   } catch (err) {
@@ -1191,13 +1295,11 @@ async function handleRedirectResult() {
   try {
     const result = await fb.getRedirectResult(fb.auth);
     if (result && result.user) {
-      // El usuario regresó autenticado; onAuthStateChanged se encargará del resto
       hideLoader();
     }
   } catch (err) {
     hideLoader();
     const code = (err && err.code) || '';
-    // Errores benignos: no mostrar al usuario
     if (code === 'auth/popup-closed-by-user' ||
         code === 'auth/cancelled-popup-request' ||
         code === 'auth/no-auth-event') {
@@ -1228,6 +1330,10 @@ function logout() {
     chatMessagesCache = [];
     currentChatId = null;
     currentChatInfo = null;
+    if (unsubNotifications) { unsubNotifications(); unsubNotifications = null; }
+    notificationsCache = [];
+    notificationsLoaded = false;
+    updateNotifBadge();
     updateMessagesBadge();
     updateChatsBadge();
     showToast('Sesión cerrada');
@@ -1246,6 +1352,9 @@ async function handleAuthState(user) {
     messagesLoaded = false;
     sellerStatus = null;
     sellerStatusLoaded = false;
+    notificationsCache = [];
+    notificationsLoaded = false;
+    updateNotifBadge();
     return;
   }
   currentUser = user;
@@ -1490,6 +1599,8 @@ async function enterApp() {
   productsLoaded = false;
   messagesLoaded = false;
   sellerStatusLoaded = false;
+  notificationsLoaded = false;
+  notificationsCache = [];
 
   if (unsubProducts) unsubProducts();
   unsubProducts = fb.onSnapshot(fb.collection(fb.db, 'products'), snap => {
@@ -1566,11 +1677,20 @@ async function enterApp() {
     }, err => console.warn('Chats snapshot:', err));
   } catch (e) { console.warn('Chats query error:', e); }
 
+  // NUEVO: suscripción a notificaciones para badge y banner
+  if (unsubNotifications) unsubNotifications();
+  unsubNotifications = fb.onSnapshot(fb.collection(fb.db, 'users', currentUser.uid, 'notifications'), snap => {
+    notificationsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    notificationsLoaded = true;
+    updateNotifBadge();
+  }, err => { notificationsLoaded = true; console.warn('Notifications snapshot:', err); });
+
   renderCategories();
   updateProfileUI();
   updateCartBadge();
   updateMessagesBadge();
   updateChatsBadge();
+  updateNotifBadge();
 }
 
 /* ============ MAPS ============ */
@@ -3402,7 +3522,7 @@ async function renderNotifs() {
       return;
     }
     $('notif-body').innerHTML = notifs.map(n => `
-      <div class="order-card">
+      <div class="order-card" style="${n.read ? '' : 'border-left:4px solid var(--accent)'}">
         <div style="font-size:14px">${n.message}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:4px">${n.time?.toDate ? n.time.toDate().toLocaleString('es-MX') : ''}</div>
       </div>
@@ -3506,6 +3626,7 @@ function renderDrawer() {
   else av.textContent = (userProfile.name || 'U').charAt(0).toUpperCase();
   updateMessagesBadge();
   updateChatsBadge();
+  updateNotifBadge();
 }
 function drawerGo(screenId) {
   closeDrawer();
@@ -3524,7 +3645,7 @@ function openScreen(id) {
   if (id === 'screen-favs') renderFavs();
   if (id === 'screen-orders') renderOrders();
   if (id === 'screen-mypubs') renderMyPubs();
-  if (id === 'screen-notif') renderNotifs();
+  if (id === 'screen-notif') { renderNotifs(); markNotifsRead(); }
   if (id === 'screen-address') setTimeout(initAddressMap, 100);
   if (id === 'screen-messages') { renderMessages(); markMessagesRead(); }
   if (id === 'screen-delivery-detail' && currentDeliveryMsgId) renderDeliveryDetail(currentDeliveryMsgId);
@@ -3551,6 +3672,7 @@ function closeScreen(id) {
   $(id).classList.remove('open');
   if (!document.querySelector('.screen.open')) document.body.style.overflow = '';
   if (id === 'screen-messages') renderMessages();
+  if (id === 'screen-notif') updateNotifBadge();
 }
 function closeAllScreens() {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('open'));
@@ -3625,13 +3747,15 @@ window.viewProductFromChat = viewProductFromChat;
 window.hideKeywordEntryModal = hideKeywordEntryModal;
 window.submitKeywordEntry = submitKeywordEntry;
 window.confirmDeliveryWithKeyword = confirmDeliveryWithKeyword;
+/* NUEVOS EXPORTS */
+window.updateNotifBadge = updateNotifBadge;
+window.markNotifsRead = markNotifsRead;
+window.goToNotifs = goToNotifs;
 
 /* ==== BOOT ==== */
 window.addEventListener('firebase-ready', () => {
   fb = window.FB;
-  // 1) Primero procesar resultado de redirect (si venimos de Google en móvil)
   handleRedirectResult();
-  // 2) Luego suscribirse al estado de autenticación
   fb.onAuthStateChanged(fb.auth, handleAuthState);
 });
 </script>
