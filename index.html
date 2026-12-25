@@ -3116,7 +3116,6 @@ function isDeliveryDone(msg) {
 }
 function getActiveDelivery() {
   const sorted = sortDeliveriesFIFO(messagesCache);
-  /* MODIFICADO: los pedidos reprogramados NO bloquean la cola */
   return sorted.find(m => !isDeliveryDone(m) && !m.postponed) || null;
 }
 function updateMessagesBadge() {
@@ -3159,7 +3158,6 @@ function renderMessages() {
   }
 
   const sorted = sortDeliveriesFIFO(messagesCache);
-  /* MODIFICADO: el pedido activo ya no incluye los reprogramados */
   const active = getActiveDelivery();
   const activeId = active?.id || null;
   const pendingCount = sorted.filter(m => !isDeliveryDone(m)).length;
@@ -3167,7 +3165,6 @@ function renderMessages() {
   const postponedCount = sorted.filter(m => !isDeliveryDone(m) && m.postponed).length;
   const total = sorted.length;
 
-  /* MODIFICADO: banner diferenciado por estado */
   let bannerHtml = '';
   if (active) {
     bannerHtml = `<div class="queue-banner">
@@ -3206,7 +3203,6 @@ function renderMessages() {
       : 'Productos';
     const dateStr = m.createdAt?.toDate ? m.createdAt.toDate().toLocaleString('es-MX') : '';
 
-    /* MODIFICADO: nueva clase para reprogramados */
     const cardClass = done
       ? 'delivery-card-done'
       : isActive
@@ -3215,7 +3211,6 @@ function renderMessages() {
           ? 'delivery-card-postponed'
           : 'delivery-card-blocked';
 
-    /* MODIFICADO: badge reprogramado */
     const statusBadge = done
       ? `<span class="order-status status-delivered">✅ ENTREGADO</span>`
       : isActive
@@ -3224,7 +3219,6 @@ function renderMessages() {
           ? `<span class="order-status status-postponed">⏰ REPROGRAMADO</span>`
           : `<span class="order-status status-received">⏳ EN ESPERA</span>`;
 
-    /* MODIFICADO: label reprogramado */
     const queueLabel = done
       ? `#${idx + 1} de ${total} · Entregado`
       : isActive
@@ -3270,7 +3264,6 @@ function renderDeliveryDetail(msgId) {
   }
 
   const sorted = sortDeliveriesFIFO(messagesCache);
-  /* MODIFICADO: active ya no incluye reprogramados */
   const active = sorted.find(m => !isDeliveryDone(m) && !m.postponed);
   const activeId = active?.id || null;
   const done = isDeliveryDone(msg);
@@ -3316,7 +3309,6 @@ function renderDeliveryDetail(msgId) {
        </div>`
     : '';
 
-  /* MODIFICADO: badge reprogramado */
   const statusBadge = done
     ? `<span class="order-status status-delivered">✅ ENTREGADO</span>`
     : isActive
@@ -3325,7 +3317,6 @@ function renderDeliveryDetail(msgId) {
         ? `<span class="order-status status-postponed">⏰ REPROGRAMADO</span>`
         : `<span class="order-status status-received">⏳ EN ESPERA</span>`;
 
-  /* MODIFICADO: permitir reintentar entrega de pedidos reprogramados */
   let actionHtml = '';
   const canRetry = isActive || isPostponed;
   if (canRetry) {
@@ -3404,14 +3395,12 @@ function hideKeywordEntryModal() {
   pendingKeywordMsgId = null;
 }
 
-/* MODIFICADO: permite reintentar entrega en pedidos reprogramados */
 async function sendOrderOnWay(msgId) {
   if (!fb || !currentUser) return;
   const msg = messagesCache.find(m => m.id === msgId);
   if (!msg) { showToast('Pedido no encontrado'); return; }
   if (isDeliveryDone(msg)) { showToast('Este pedido ya fue entregado'); return; }
 
-  /* Si NO está reprogramado, debe ser el pedido activo (FIFO normal) */
   if (!msg.postponed) {
     const active = getActiveDelivery();
     if (active && active.id !== msgId) {
@@ -3419,7 +3408,6 @@ async function sendOrderOnWay(msgId) {
       return;
     }
   }
-  /* Si está reprogramado, se puede reintentar en cualquier momento */
 
   pendingKeywordMsgId = msgId;
   const input = $('keyword-entry-input');
@@ -3469,7 +3457,6 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
       deliveredAt: fb.serverTimestamp(),
     });
 
-    /* MODIFICADO: al confirmar entrega, quitar el flag postponed */
     await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
       delivered: true,
       deliveredAt: fb.serverTimestamp(),
@@ -3484,6 +3471,19 @@ async function confirmDeliveryWithKeyword(msgId, keyword) {
       total: msg.total || 0,
     };
     try { await recordSaleForSeller(saleMsg, currentUser.uid); } catch (e) { console.warn('recordSale:', e); }
+
+    /* NUEVO: pausar los productos del pedido al confirmar con palabra clave */
+    try {
+      const productIds = new Set();
+      for (const it of (msg.items || [])) {
+        if (it && it.productId) productIds.add(it.productId);
+      }
+      for (const pid of productIds) {
+        try {
+          await fb.updateDoc(fb.doc(fb.db, 'products', pid), { paused: true });
+        } catch (e) { console.warn('No se pudo pausar producto', pid, e); }
+      }
+    } catch (e) { console.warn('pause products after delivery:', e); }
 
     try {
       notifyUser(order.buyerId, `✅ Tu pedido #${order.orderId} fue entregado y confirmado con éxito`, 'screen-orders', { orderId: order.orderId });
@@ -3556,8 +3556,6 @@ async function sendDeliveryChatMessage(order, msg) {
   });
 }
 
-/* ============ NUEVO: ENTREGAR DESPUÉS ============ */
-/* MODIFICADO: marca el pedido como postponed para liberar la cola */
 async function deliverLater(msgId) {
   if (!fb || !currentUser) return;
   const msg = messagesCache.find(m => m.id === msgId);
@@ -3627,7 +3625,6 @@ async function deliverLater(msgId) {
       updatedAt: fb.serverTimestamp(),
     });
 
-    /* MODIFICADO: marcar el mensaje como reprogramado para liberar la cola */
     await fb.updateDoc(fb.doc(fb.db, 'users', currentUser.uid, 'messages', msgId), {
       postponed: true,
       postponedAt: fb.serverTimestamp(),
@@ -3651,7 +3648,6 @@ async function deliverLater(msgId) {
   }
 }
 
-/* ============ RESPUESTA DEL COMPRADOR ============ */
 async function buyerDeliverTomorrow(msgId) {
   if (!fb || !currentUser || !currentChatId) return;
   try {
@@ -3743,7 +3739,6 @@ async function buyerSetNewDate(msgId) {
   }
 }
 
-/* ============ CHATS IN-APP ============ */
 function getChatId(uid1, uid2, productId) {
   const sorted = [uid1, uid2].sort();
   return `${productId || 'general'}__${sorted[0]}__${sorted[1]}`;
